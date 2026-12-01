@@ -16,7 +16,7 @@
 import { useMemo, useState } from "react";
 
 import { cn } from "@/lib/cn";
-import { IconArrowDownToLine, IconArrowRight, IconChevronDown, IconHeadset, IconLink, IconPhoto, IconStar, IconStarFilled } from "@bucketplace/icons";
+import { IconArrowDownToLine, IconArrowRight, IconChevronDown, IconChevronLeft, IconChevronRight, IconHeadset, IconLink, IconPhoto, IconStar, IconStarFilled } from "@bucketplace/icons";
 import type { AssetSlotModalOpenContext } from "@/schema/asset-modal-context";
 import {
   CARD_USAGE_PRESETS,
@@ -31,6 +31,7 @@ import {
 import type { Viewport } from "@/schema/doc";
 import type { LinkAction } from "@/schema/card";
 import OdsAssetRenderer from "./OdsAssetRenderer";
+import { IconButton } from "@/components/ods";
 
 // ---------------------------------------------------------------------------
 // 공용 헬퍼
@@ -281,7 +282,7 @@ function CarouselLayout({
   // 수동(가로 배치) 모드: 한 줄로 두고 컨테이너를 넘치면 가로 스크롤 + 스냅. 들어가면 스크롤 없이 그대로(centered 면 가운데)
   const manual = !settings.autoScroll;
   return (
-    <div className={cn("relative px-0", manual ? "lp-row overflow-x-auto" : "overflow-hidden")} style={manual ? { scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" } : undefined}>
+    <div className={cn("relative -mx-4 px-4", manual ? "lp-row overflow-x-auto" : "overflow-hidden")} style={manual ? { scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" } : undefined}>
       <div
         className={cn("flex items-stretch px-0", manual ? "w-max min-w-full" : "w-max")}
         style={{
@@ -313,20 +314,12 @@ function CarouselLayout({
 
       {settings.showArrows && !settings.autoScroll && (
         <>
-          <button
-            type="button"
-            aria-label="이전"
-            className="absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/90 px-3 py-2 text-sm shadow"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            aria-label="다음"
-            className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/90 px-3 py-2 text-sm shadow"
-          >
-            ›
-          </button>
+          <IconButton label="이전" size="small" className="absolute left-2 top-1/2 z-10 -translate-y-1/2 shadow">
+            <IconChevronLeft />
+          </IconButton>
+          <IconButton label="다음" size="small" className="absolute right-2 top-1/2 z-10 -translate-y-1/2 shadow">
+            <IconChevronRight />
+          </IconButton>
         </>
       )}
 
@@ -1052,7 +1045,7 @@ function CardPillCell({ cell, onRequestSlotEdit }: { cell: CardCell; onRequestSl
   const body = asText(slot(cell, "body"));
   const bg = PILL_TONE_BG[cell.theme ?? "gray"] ?? PILL_TONE_BG.gray; // 흰 배경 없음 — 항상 톤 배경
   return (
-    <div className="flex w-full items-center gap-3 rounded-ods-16 px-[25px] py-[25px]" style={{ background: bg }}>
+    <div className="flex w-full items-center gap-3 rounded-ods-16 px-6 py-6" style={{ background: bg }}>
       <LeadingIcon asset={icon} tone="none" compact size={PILL_ICON_PX} onRequestSlotEdit={onRequestSlotEdit} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="min-w-0 truncate font-pretendard text-[18px] font-semibold leading-6 tracking-[-0.3px] text-ods-text-primary">
@@ -1160,6 +1153,7 @@ function CardFaqCell({ cell }: { cell: CardCell }) {
     <div className="w-full overflow-hidden rounded-ods-8 border border-ods-border-light bg-white">
       <button
         type="button"
+        data-ods-exempt="faq-accordion: ODS 에 아코디언 트리거 컴포넌트 없음 — 텍스트 행 자체가 트리거"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-ods-surface-gray"

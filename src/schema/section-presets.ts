@@ -255,7 +255,10 @@ export const SECTION_PRESETS: Record<SectionPresetId, SectionPreset> = {
       sectionSubtitle: { maxChar: 60, maxLine: 2 },
     },
     slots: [],
-    assets: [{ slotName: "screen", label: "서비스 화면 (스크린 디렉토리 썸네일 2x)", recommended: { width: 804, height: 1748 }, required: true }],
+    assets: [
+      { slotName: "screen", label: "서비스 화면 · 모바일 (Loom web-375 캡처, 750×1680)", recommended: { width: 750, height: 1680 }, required: true },
+      { slotName: "screenDesktop", label: "서비스 화면 · PC (Loom web-1024 캡처, 1024×832)", recommended: { width: 1024, height: 832 }, required: false },
+    ],
     maxPerPage: 4,
   },
 

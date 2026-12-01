@@ -33,7 +33,7 @@ Claude 가 기획서를 해석해 작성하는 **유일한 산출물**. HTML·CS
 | `usp`→`pillcard` (리스트 타입, **usp·조건 설명의 기본**) | 자동(≤14자 제목 + icon, 서브타이틀 ≤24자 선택) · 섹션 `tone: gray\|cases` | `title≤14/1줄` `body≤24/1줄`(선택) `icon`(24) | 2–5 |
 | `table`→`kvcard` | 자동(단일 카드 + 단위 값) | `title≤24` `rows[3–8]` "라벨: 값" 또는 `{label≤12,value≤10,highlight}` `rail` | 1 |
 | `process`/`usp`→`stepcard` | 자동(≥5단계·icon만·layout:list / icon+body) | `title≤20/2줄` `body≤24/1줄` `icon` `step` | 2–5 |
-| `mockup` | `title≤30/2줄` `body≤60/2줄` `screen: {query\|id}` — **스크린 디렉토리 화면만**(없으면 '화면 미정'+warn) | – | 0–4 |
+| `mockup` | `title≤30/2줄` `body≤60/2줄` `screen: {query\|id, files?:{mobile,desktop}}` — 이미지는 **Loom 캡처만**(mobile=web-375 / desktop=web-1024, 없으면 그 뷰포트 '화면 미정'+warn) | – | 0–4 |
 | `cta-form` | `title` `subtitle≤24` `submit≤12` `fields[{label,placeholder,type}]` | – | 0–1 |
 | `sticky-cta` | `label≤16` (생략 시 cta.label) | – | 자동 |
 
@@ -51,7 +51,8 @@ Claude 가 기획서를 해석해 작성하는 **유일한 산출물**. HTML·CS
 // 글꼴 키(font / fontFamily / style 의 font-family) 도 금지 — 모든 텍스트는 Pretendard(ODS 타이포 토큰) 고정
 "asset": "이사 트럭"                                          // query 축약형
 "icon":  { "query": "자물쇠 보안" }                            // pillcard·stepcard 아이콘 → ODS 숏컷(Small SVG) 우선 검색
-"screen": { "query": "이사 매칭 업체 목록" } 또는 { "id": "life-service/moving/matching-partner-list" }   // mockup 섹션 — `lp screens "키워드"` 로 검색
+"screen": { "query": "이사 매칭 업체 목록" } 또는 { "id": "life-service/moving/matching-partner-list" }   // mockup 섹션 — id 는 `lp screens "키워드"` 로 검색, 이미지는 ~/Loom 의 web-375·web-1024 캡처를 slug 로 자동 탐색
+"screen": { "id": "...", "files": { "mobile": "~/Loom/.../x-env-web-375-….png", "desktop": "~/Loom/.../x-env-web-1024-….png" } }  // 캡처 경로 직접 지정(Loom .loom/shots 안, 파일명에 env 포함). `screen.file` 은 폐지
 "background": "#0B1A2E" 또는 "linear-gradient(180deg,#E9F6FF,#FFFFFF)"   // 히어로·콘텐츠 섹션의 **배경만** 자유 색. 버튼·카드·텍스트·에셋은 ODS 토큰 유지. 어두운 hex 면 텍스트 자동 흰색, 그라데이션은 backgroundTone 으로 지정
 "palette": "blue" | "red" | "orange" | "green" | "mono"   // 섹션 아이콘 팔레트 틴트 (생략 시 페이지 assetPalette 계열 → 기본 blue)
 "tone":  "cases"                                             // usp 섹션(리스트 타입) 배경 베리언츠(mint·pink·yellow·sky) — 명시했을 때만. 기본은 회색 일괄

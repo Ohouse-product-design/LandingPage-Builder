@@ -17,6 +17,7 @@ import type { AssetSlotModalOpenContext } from "@/schema/asset-modal-context";
 import type { Section, Viewport } from "@/schema/doc";
 import OdsAssetRenderer from "../OdsAssetRenderer";
 import { titleLayoutOf } from "./SectionTitleBlock";
+import { BoxButton } from "@/components/ods";
 
 const HERO_BG_STYLE: CSSProperties = {
   backgroundImage:
@@ -108,19 +109,13 @@ export default function HeroTemplate({
 
   const ctas = (
     <div className={cn("flex flex-col gap-2", split ? (isMobile ? "w-full items-stretch" : "w-[300px] items-stretch") : "w-full max-w-[300px] items-stretch")}>
-      <button
-        type="button"
-        className="rounded-ods-4 bg-ods-primary px-12 py-[15px] text-center text-[16px] font-semibold leading-5 tracking-[-0.3px] text-white"
-      >
-        {cta1}
-      </button>
+      <BoxButton size="extra-large" variant="brand-solid" fullWidth>
+        <BoxButton.Slot side="center"><BoxButton.Label>{cta1}</BoxButton.Label></BoxButton.Slot>
+      </BoxButton>
       {cta2 ? (
-        <button
-          type="button"
-          className="rounded-ods-4 border border-ods-border bg-white px-5 py-3 text-[14px] font-semibold text-ods-text-primary"
-        >
-          {cta2}
-        </button>
+        <BoxButton size="large" variant="normal" fullWidth>
+          <BoxButton.Slot side="center"><BoxButton.Label>{cta2}</BoxButton.Label></BoxButton.Slot>
+        </BoxButton>
       ) : null}
     </div>
   );
@@ -160,11 +155,11 @@ export default function HeroTemplate({
 
   if (split) {
     return (
-      <div className={cn("flex w-full flex-col items-center pb-2.5 pt-[30px]", dark ? "text-white" : "text-ods-text-primary")} style={bgStyle} data-tone={tone}>
+      <div className={cn("flex w-full flex-col items-center pb-3 pt-8", dark ? "text-white" : "text-ods-text-primary")} style={bgStyle} data-tone={tone}>
         <div
           className={cn(
             "flex w-full px-5",
-            isMobile ? "max-w-[343px] flex-col gap-6" : "max-w-[1000px] flex-row items-center justify-between gap-10 py-6"
+            isMobile ? "max-w-[720px] flex-col gap-6" : "max-w-[720px] flex-row items-center justify-between gap-10 py-6"
           )}
         >
           <div className={cn("flex min-w-0 flex-col gap-6", isMobile ? "w-full" : "flex-1")}>
@@ -182,14 +177,14 @@ export default function HeroTemplate({
 
   return (
     <div
-      className={cn("flex w-full flex-col items-center pb-2.5 pt-[30px]", dark ? "text-white" : "text-ods-text-primary")}
+      className={cn("flex w-full flex-col items-center pb-3 pt-8", dark ? "text-white" : "text-ods-text-primary")}
       style={bgStyle}
       data-tone={tone}
     >
       <div
         className={cn(
           "flex w-full flex-col items-center gap-10 px-5",
-          isDesktop ? "max-w-[720px]" : "max-w-[318px]"
+          "max-w-[720px]"
         )}
       >
         <div className="flex w-full flex-col items-center gap-5">

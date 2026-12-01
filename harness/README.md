@@ -98,8 +98,17 @@ open harness/out/moving-1person/preview.html
 - 풀배경 카드(bgfullimg)는 제외 — usp 는 leading-asset 으로 일괄 적용 (스펙에 bgfullimg 를 써도 compile 이 보정하고 리포트에 남김)
 - 표 2개: 행 텍스트가 모바일 2열 셀 폭(136px) 안에 1줄이면 모바일도 2열 나란히, 아니면 1열 스택 (`columns.mobile` 을 compile 이 결정, Card 가 그대로 따름)
 
-## 목업 섹션 (2026-10)
-`mockup` 프리셋: 타이틀 → 설명 → 흰색 라운드 컨테이너 안 폰 목업(CSS 베젤 + Loom 캡처, 상단 32, 하단 잘림, 뱃지 없음). 섹션 배경 회색. 화면 이미지 출처 순서: 스펙 `screen.file` → **Loom 플러그인 캡처**(`~/Loom`/`LOOM_HOME` 안 `.loom/shots/*.png`, 화면 slug·env 매칭, `workbench_compile_check(shot:true)` 결과) → `~/.lp-draft/screens/` 캐시 → 스크린 디렉토리 다운로드 → 실패 시 '화면 미정' placeholder + warn. 검색은 `loom` MCP(`list_screens`/`get_screen`) 또는 `lib/screens.mjs` 의 `catalog/ohouse-screens-index.json`(`lp screens sync` 로 재생성). 리포트 info 에 출처 기록. 빌더 쪽: `section-presets.ts` mockup, `MockupTemplate.tsx`, 추가 메뉴·썸네일 등록.
+## 섹션 구현 필수 규칙 (2026-12 · 하네스가 강제)
+빌드 후 산출물을 lint 해 위반은 `error` 로 떨어뜨린다 (`report.json` · `preview.html` 검수 패널).
+- **컨트롤은 ODS 컴포넌트만** — 버튼·입력·스위치·아이콘 버튼은 `src/components/ods`(BoxButton · InputField · Switch · IconButton · Chip, `@bucketplace/design-system` 과 같은 API·치수)로만 만든다. `data-ods` 마킹 없는 `<button>/<input>/<select>/<textarea>/[role=switch]` 는 error. 대응 컴포넌트가 없는 경우만 `data-ods-exempt="이유"` (info 로 기록)
+- **글꼴은 Pretendard 하나** — 위 에셋 규칙 참조
+- **간격 토큰은 2 또는 4의 배수만** — margin·padding·gap·inset 의 px 값(CSS·인라인 style)이 0·2·4n 이 아니면 error (예: 25 → 24, 30 → 32, 7 → 8)
+- **콘텐츠 폭은 페이지에 하나(720)** — 히어로·카드·캐로셀·목업·폼·푸터 모두 `contentWidth()` 720. 배경만 full width, 캐로셀은 720 컬럼 안에서 가로 스크롤. 섹션 직하 컨테이너의 max-width 가 둘 이상이면 error
+- **목업 이미지는 Loom 아카이브 캡처만** — 모바일(mobile·tablet 뷰포트) = env `web-375`, PC(desktop 뷰포트) = env `web-1024`. 다른 env(ios27-iphone-17·web-1366)·스크린 디렉토리 다운로드·임의 파일은 쓰지 않는다. 해당 env 캡처가 없으면 그 뷰포트는 '화면 미정' placeholder + warn(어느 env 를 찍어야 하는지 명시). Loom 에 1025 env 는 없어 PC 는 Loom 정의 데스크톱 env `web-1024`(빌더 desktop ≥1024)로 고정
+- **아이콘·에셋은 ODS Asset 우선, 없으면 피드백** — 아이콘 슬롯(≤24)에 맞는 Small SVG 가 없으면 placeholder 로 비우고 리포트에 ODS 아이콘(`@bucketplace/icons`) 후보를 제안(자동 대체 없음). 맥락에 맞는 에셋이 없으면 어떤 슬롯이든 placeholder — 유사 에셋으로 채우지 않는다
+
+## 목업 섹션 (2026-12)
+`mockup` 프리셋: 타이틀 → 설명 → 흰색 라운드 컨테이너 안 목업(상단 32, 하단 잘림, 뱃지 없음). 섹션 배경 회색. mobile·tablet 뷰포트는 폰 프레임(CSS 베젤) + `screen` 슬롯(Loom env `web-375`), desktop 뷰포트는 브라우저 프레임 + `screenDesktop` 슬롯(Loom env `web-1024`). 이미지 출처는 **Loom 캡처만**(`~/Loom`/`LOOM_HOME` 안 `.loom/shots/<slug>-env-<env>-<ts>.png`, slug·env 정확 일치 최신 파일; `screen.files` 로 경로 직접 지정 가능하되 Loom shots 경로만). 해당 env 가 없으면 그 뷰포트 '화면 미정' + warn. 화면 id 검색은 `loom` MCP(`list_screens`/`get_screen`) 또는 `lp screens "키워드"`(`catalog/ohouse-screens-index.json`). 리포트 info 에 출처·env 기록. 빌더 쪽: `section-presets.ts` mockup(슬롯 2개), `MockupTemplate.tsx`.
 
 ## 레이아웃·줄바꿈 규칙
 - `titleLayout` 은 페이지당 하나(`center` | `split`). compile 이 모든 섹션 props 에 같은 값을 주입하고, 섹션별 지정은 validate 에서 error.

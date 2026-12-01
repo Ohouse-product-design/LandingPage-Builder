@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import type { Section } from "@/schema/doc";
 
 import { FOOTER_ASSET } from "./footer-mcp-assets";
+import { BoxButton } from "@/components/ods";
 
 const NAV_LINKS = [
   { href: "https://www.bucketplace.com", label: "회사소개", bold: false },
@@ -76,20 +77,16 @@ function SocialNaverBlog({ className }: { className?: string }) {
   );
 }
 
-const ctaBtnClass =
-  "inline-flex h-8 w-fit cursor-pointer select-none items-center justify-center rounded border border-[#e0e0e0] bg-transparent px-2 text-center text-[14px] font-normal leading-5 tracking-[-0.3px] text-[#2f3438] hover:bg-[#f7f9fa] focus-visible:bg-[#f7f9fa] max-md:whitespace-normal md:whitespace-nowrap";
-
 export default function FooterTemplate({ section }: { section: Section }) {
   const copyrightOverride = (section.props["copyright"] as string | undefined)?.trim();
   const [companyOpen, setCompanyOpen] = useState(false);
 
   return (
-    <footer className="w-full bg-[#f7f9fa] py-10 font-pretendard text-[#424242] max-md:py-[30px] [&_a:hover]:underline">
+    <footer className="w-full bg-[#f7f9fa] py-10 font-pretendard text-[#424242] max-md:py-8 [&_a:hover]:underline">
       <div
         className={cn(
           "mx-auto box-border w-full px-4 text-[12px] leading-4 tracking-[-0.3px] text-[#2f3438]",
-          "md:px-10 lg:px-[60px]",
-          "min-[1256px]:max-w-[1256px] min-[1256px]:px-[60px]",
+          "max-w-[720px]",
         )}
       >
         <div
@@ -128,23 +125,23 @@ export default function FooterTemplate({ section }: { section: Section }) {
               </time>
             </div>
             <div className="mb-3 whitespace-pre-wrap text-[12px] leading-5 tracking-[-0.3px] min-[1256px]:pr-2.5">
-              <div className="relative pl-5 before:absolute before:left-[7px] before:top-0 before:text-[10px] before:content-['•']">
+              <div className="relative pl-5 before:absolute before:left-2 before:top-0 before:text-[10px] before:content-['•']">
                 평일: 전체 문의 상담
               </div>
-              <div className="relative pl-5 before:absolute before:left-[7px] before:top-0 before:text-[10px] before:content-['•']">
+              <div className="relative pl-5 before:absolute before:left-2 before:top-0 before:text-[10px] before:content-['•']">
                 토요일, 공휴일: 오늘의집 직접배송 주문건 상담
               </div>
-              <div className="relative pl-5 before:absolute before:left-[7px] before:top-0 before:text-[10px] before:content-['•']">
+              <div className="relative pl-5 before:absolute before:left-2 before:top-0 before:text-[10px] before:content-['•']">
                 일요일: 휴무
               </div>
             </div>
             <div className="mt-3 flex flex-col gap-3 max-md:flex-row max-md:flex-wrap max-md:gap-3">
-              <button type="button" className={ctaBtnClass}>
-                카톡 상담(평일 09:00~18:00)
-              </button>
-              <a href="https://ohou.se/contacts/new" className={cn(ctaBtnClass, "no-underline")}>
-                이메일 문의
-              </a>
+              <BoxButton size="small" variant="normal" className="w-fit font-normal text-[#2f3438]">
+                <BoxButton.Slot side="center"><BoxButton.Label>카톡 상담(평일 09:00~18:00)</BoxButton.Label></BoxButton.Slot>
+              </BoxButton>
+              <BoxButton asChild href="https://ohou.se/contacts/new" size="small" variant="normal" className="w-fit font-normal text-[#2f3438]">
+                <BoxButton.Slot side="center"><BoxButton.Label>이메일 문의</BoxButton.Label></BoxButton.Slot>
+              </BoxButton>
             </div>
           </div>
 
@@ -206,6 +203,7 @@ export default function FooterTemplate({ section }: { section: Section }) {
             <div className="overflow-x-hidden">
               <button
                 type="button"
+                data-ods-exempt="footer-disclosure: 사업자 정보 펼침 텍스트 — ODS 에 대응 컴포넌트 없음"
                 onClick={() => setCompanyOpen((o) => !o)}
                 className="m-0 flex cursor-pointer items-center gap-0.5 border-0 bg-transparent p-0 text-[12px] font-bold leading-4 tracking-[-0.3px] text-[#2f3438]"
                 aria-expanded={companyOpen}

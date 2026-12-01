@@ -71,6 +71,24 @@ export function styleForRole(role, { photoAsked = false } = {}) {
   return photoAsked ? "photo" : "3d";
 }
 
+/**
+ * ODS 아이콘(`@bucketplace/icons`, src/catalog/ods-icons.json 243종) 후보 — 아이콘 슬롯(≤24)에 맞는 ODS Asset 이 없을 때 **피드백용** 제안.
+ * 빌더는 아이콘 중 일부만 로컬 SVG 로 가지고 있어 자동 대체하지 않는다(슬롯은 placeholder) — 디자이너가 후보를 보고 Asset 등록/아이콘 사용을 결정.
+ */
+let _odsIcons = null;
+export function suggestOdsIcons(query, { limit = 3 } = {}) {
+  if (!_odsIcons) { try { _odsIcons = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "catalog", "ods-icons.json"), "utf8")); } catch { _odsIcons = []; } }
+  const KO = { 체크: "check", 확인: "check", 인증: "check", 돋보기: "search", 검색: "search", 방패: "shield", 보장: "shield", 배송: "truck", 트럭: "truck", 박스: "box", 상자: "box", 반품: "return", 카메라: "camera", 촬영: "camera", 전화: "phone", 문의: "headset", 별: "star", 하트: "heart", 집: "home", 시계: "clock", 달력: "calendar", 알림: "bell", 설정: "setting", 사용자: "user", 사람: "user", 위치: "location", 지도: "map", 쿠폰: "coupon", 할인: "percent", 선물: "gift", 링크: "link", 다운로드: "download", 화살표: "arrow", 플러스: "plus", 닫기: "close", 정보: "info", 경고: "warning", 잠금: "lock" };
+  const toks = String(query || "").toLowerCase().split(/[\s,·/|]+/).filter(Boolean).flatMap((t) => [t, ...Object.entries(KO).filter(([k]) => t.includes(k)).map(([, v]) => v)]);
+  const out = [];
+  for (const ic of _odsIcons) {
+    const hay = [ic.name.toLowerCase(), ...(ic.tags || [])].join(" ");
+    let sc = 0; for (const t of toks) if (t.length >= 2 && hay.includes(t)) sc += t.length >= 4 ? 2 : 1;
+    if (sc > 0) out.push({ name: ic.name, score: sc });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, limit).map((x) => x.name);
+}
+
 export function searchAssets(query, { role = "media", limit = 5, exclude = [], palette = "GenuineBlue", style } = {}) {
   const tokens = tokenize(query);
   const wantStyle = style || styleForRole(role, { photoAsked: tokens.some((t) => /사진|실사|photo/.test(t)) });

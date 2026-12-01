@@ -44,9 +44,9 @@ export default function SectionTitleBlock({ section }: { section: Section }) {
 export const containerPad = "px-4 py-8 md:py-12 lg:py-[60px]";
 
 /**
- * 콘텐츠 컨테이너 폭 (2026-10): 배경(회색 등)은 섹션 full width, 안쪽 콘텐츠만 폭 제한.
- *   content  : 캐로셀이 아닌 섹션 — max 720
- *   carousel : 가로 스크롤 섹션 — max 1256
+ * 콘텐츠 컨테이너 폭 (2026-12): 한 페이지의 모든 섹션은 **같은 콘텐츠 폭(720)** 을 쓴다 — 히어로·카드·캐로셀·목업·폼·푸터 동일.
+ * 배경(회색·강조색)은 섹션 full width, 안쪽 콘텐츠만 폭 제한. 캐로셀은 같은 720 컬럼 안에서 가로 스크롤(트랙만 컬럼 밖으로 bleed).
+ * kind 인자는 호환용으로만 남김 — 값과 무관하게 같은 폭.
  */
-export const contentWidth = (kind: "content" | "carousel" = "content") =>
-  kind === "carousel" ? "mx-auto w-full max-w-[1256px]" : "mx-auto w-full max-w-[720px]";
+export const CONTENT_MAX_PX = 720;
+export const contentWidth = (_kind: "content" | "carousel" = "content") => "mx-auto w-full max-w-[720px]";

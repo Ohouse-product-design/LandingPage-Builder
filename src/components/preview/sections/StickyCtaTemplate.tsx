@@ -15,6 +15,7 @@
 import { useEffect, useRef } from "react";
 
 import type { Section } from "@/schema/doc";
+import { BoxButton } from "@/components/ods";
 
 export const STICKY_CTA_HEIGHT_PX = 76;
 
@@ -68,12 +69,9 @@ export default function StickyCtaTemplate({ section }: { section: Section }) {
             "linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.86) 36%, rgba(255,255,255,0.98) 100%)",
         }}
       >
-        <a
-          href={href}
-          className="pointer-events-auto block w-full max-w-[480px] rounded-ods-8 bg-ods-primary py-[15px] text-center text-[16px] font-semibold leading-5 tracking-[-0.3px] text-white shadow-[0_6px_20px_rgba(0,161,255,0.28)]"
-        >
-          {label}
-        </a>
+        <BoxButton asChild href={href} size="extra-large" variant="brand-solid" fullWidth className="pointer-events-auto max-w-[480px] shadow-[0_6px_20px_rgba(0,161,255,0.28)]">
+          <BoxButton.Slot side="center"><BoxButton.Label>{label}</BoxButton.Label></BoxButton.Slot>
+                  </BoxButton>
       </div>
     </>
   );

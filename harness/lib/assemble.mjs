@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { findAsset, toDataUri, PLACEHOLDER_URI, TRANSPARENT_URI } from "./assets.mjs";
-import { findScreen, resolveScreenImage } from "./screens.mjs";
+import { MOCKUP_ENVS, MOCKUP_VIEWPORT } from "./screens.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, "../..");
@@ -38,18 +38,17 @@ async function loadRenderer() {
   return import(bundle + `?t=${Date.now()}`);
 }
 
-/** 목업 화면 이미지(PNG/webp) → 폰 화면 비율(402:874)로 상단 기준 크롭, 804px 폭 webp */
-async function screenToDataUri(file) {
+/** 목업 화면 이미지 → 뷰포트 비율로 상단 기준 크롭. mobile: 375:840(web-375 @2x → 750px 폭) / desktop: 1024:832(16:13, 1024px 폭) */
+async function screenToDataUri(file, vp = "mobile") {
   const sharp = (await import("sharp")).default;
+  const { w, h, scale } = MOCKUP_VIEWPORT[vp] || MOCKUP_VIEWPORT.mobile;
   const img = sharp(file); const meta = await img.metadata();
-  const targetH = Math.round(meta.width * (874 / 402));
-  let pipe = sharp(file);
-  if (meta.height > targetH) pipe = pipe.extract({ left: 0, top: 0, width: meta.width, height: targetH });
-  const buf = await pipe.resize({ width: 804, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer();
-  return "data:image/webp;base64," + buf.toString("base64");
+  const targetH = Math.round(meta.width * (h / w));
+  const cropped = targetH < meta.height ? img.extract({ left: 0, top: 0, width: meta.width, height: targetH }) : img;
+  const buf = await cropped.resize({ width: w * scale, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+  return `data:image/webp;base64,${buf.toString("base64")}`;
 }
 
-/** doc 안 모든 AssetRef 를 data URI 키로 치환. 반환: { doc, assets: {key: uri} } */
 async function embedAssets(doc) {
   const d = structuredClone(doc);
   const assets = {};
@@ -69,12 +68,10 @@ async function embedAssets(doc) {
     let uri = null;
     const tint = normalize ? a.tint || null : null;
     if (a.url?.startsWith("screen:")) {
-      // 스크린 디렉토리 화면: 캐시(~/.lp-draft/screens) → 다운로드 시도 → 실패 시 슬롯 비움(컴포넌트 '화면 미정' placeholder)
-      const [, sid, , env] = a.url.match(/^screen:(.+)\/([0-9a-f]+)\/([a-z0-9-]+)$/) || [];
-      const s = sid ? findScreen(sid) : null;
-      const r = await resolveScreenImage(s, { env: env || undefined, file: a.screenFile || null });
-      if (r) { uri = await screenToDataUri(r.file); screenSources.push({ where: a.screenId || a.screenFile, source: a.screenSource || r.source, file: r.file }); }
-      else { screenMisses.push({ where: a.screenId || sid || a.screenFile, url: a.screenUrl }); uri = null; }
+      // 목업 화면: compile 이 Loom 캡처 파일을 뷰포트별(web-375 / web-1024)로 확정해 둠. 여기서는 비율 크롭 + 임베드만
+      const vp = a.screenViewport || "mobile";
+      if (a.screenFile && fs.existsSync(a.screenFile)) { uri = await screenToDataUri(a.screenFile, vp); screenSources.push({ where: `${a.screenId || ""}(${vp})`, source: a.screenSource || "loom", file: a.screenFile }); }
+      else { screenMisses.push({ where: `${a.screenId || ""}(${vp})`, env: MOCKUP_ENVS[vp] }); uri = null; }
       if (!uri) { a.url = undefined; return; }
       a.url = `lp-asset://${put(uri)}`; return;
     }
@@ -93,8 +90,12 @@ async function embedAssets(doc) {
   }
   // 화면 이미지를 못 받은 목업 슬롯은 제거 → 컴포넌트가 '화면 미정' placeholder 표시
   for (const s of d.sections) if (s.preset === "mockup") s.assets = (s.assets || []).filter((x) => x.asset?.url);
+  // 규칙 검증: 목업 슬롯은 Loom 캡처 외 출처가 섞일 수 없다 (compile 이 보장하지만 doc.json 을 손으로 고친 경우 대비)
+  for (const s of d.sections) if (s.preset === "mockup") for (const x of s.assets) if (!["loom", "file"].includes(x.asset?.screenSource)) screenMisses.push({ where: `${s.id}.${x.slotName}`, env: "?", bad: true });
   return { doc: d, assets, put, screenMisses, screenSources };
 }
+
+/** SSR 결과에 남은 외부 이미지(CDN/Figma) → data URI 키 */
 
 /** SSR 결과에 남은 외부 이미지(CDN/Figma) → data URI 키 */
 async function rewriteExternal(html, put) {
@@ -142,6 +143,53 @@ export function lintFonts(css, body) {
     const fam = first(m[1].replace(/^[^,]*?\d\S*\s+/, ""));
     if (!/^pretendard$/i.test(fam)) issues.push({ level: "error", where: "inline style", msg: `인라인 글꼴 '${fam}' — Pretendard 고정` });
   }
+  return issues;
+}
+/** 컨트롤 규칙: 섹션 안의 버튼·입력·스위치는 ODS 컴포넌트(src/components/ods, data-ods 마킹)만. 예외는 data-ods-exempt="이유" 로 명시 → info */
+export function lintOds(body) {
+  const issues = [];
+  const re = /<(button|input|select|textarea)\b([^>]*)>|<([a-z]+)\b([^>]*\brole="(switch|tab|checkbox|radio)"[^>]*)>/g;
+  const seen = new Map();
+  for (const m of body.matchAll(re)) {
+    const tag = m[1] || m[3], attrs = m[2] || m[4] || "";
+    if (/\bdata-ods=/.test(attrs)) continue;
+    if (/type="hidden"/.test(attrs)) continue;
+    const ex = attrs.match(/data-ods-exempt="([^"]*)"/);
+    const key = (ex ? "exempt:" + ex[1] : "raw:" + tag + ":" + (attrs.match(/class="([^"]{0,40})/)?.[1] || ""));
+    seen.set(key, (seen.get(key) || 0) + 1);
+  }
+  for (const [k, n] of seen) {
+    if (k.startsWith("exempt:")) issues.push({ level: "info", where: "ods", msg: `ODS 컴포넌트 예외 ${n}곳 — ${k.slice(7)}` });
+    else issues.push({ level: "error", where: "ods", msg: `ODS 컴포넌트가 아닌 컨트롤 ${n}곳 (${k.slice(4)}) — BoxButton·InputField·Switch·IconButton(src/components/ods) 으로 교체. 대응 컴포넌트가 없으면 data-ods-exempt="이유"` });
+  }
+  return issues;
+}
+/** 간격 규칙: margin·padding·gap·inset 의 px 값은 2 또는 4의 배수만 (0·2·4·8·12·16·20·24·32·40·48·56·60·64…). 섹션 CSS 전체를 검사 */
+export function lintSpacing(css, body = "") {
+  const issues = []; const bad = new Map();
+  const props = /(?:^|[;{\s])(?:margin|padding|gap|row-gap|column-gap|top|right|bottom|left|inset)(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end))?\s*:\s*([^;}]+)/g;
+  for (const blk of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const sel = blk[1].trim(); if (/^@|^\s*\/\*/.test(sel)) continue;
+    for (const m of blk[2].matchAll(props)) {
+      for (const v of m[1].matchAll(/(-?\d*\.?\d+)px/g)) {
+        const n = Math.abs(parseFloat(v[1]));
+        if (n === 0 || n === 2 || (Number.isInteger(n) && n % 4 === 0)) continue;
+        const k = `${n}px`; if (!bad.has(k)) bad.set(k, sel.slice(0, 50));
+      }
+    }
+  }
+  for (const m of body.matchAll(/style="([^"]*)"/g)) {
+    for (const d of m[1].matchAll(/(?:^|;)\s*(?:margin|padding|gap|row-gap|column-gap|top|right|bottom|left|inset)[a-z-]*\s*:\s*([^;"]+)/g))
+      for (const v of d[1].matchAll(/(-?\d*\.?\d+)px/g)) { const n = Math.abs(parseFloat(v[1])); if (!(n === 0 || n === 2 || (Number.isInteger(n) && n % 4 === 0))) { const k = `${n}px`; if (!bad.has(k)) bad.set(k, "inline style"); } }
+  }
+  for (const [k, sel] of bad) issues.push({ level: "error", where: `spacing ${sel}`, msg: `간격 ${k} — 간격 토큰은 2 또는 4의 배수만 (…20·24·32·40·48). 가까운 배수로 조정` });
+  return issues;
+}
+/** 폭 규칙: 섹션 콘텐츠 폭은 페이지 안에서 하나(720). 다른 max-width 컨테이너가 섹션 직하에 있으면 error */
+export function lintWidth(body) {
+  const issues = []; const widths = new Set();
+  for (const m of body.matchAll(/<section\b[^>]*>\s*(?:<div[^>]*>\s*){0,2}<div[^>]*class="[^"]*\bmax-w-\[(\d+)px\][^"]*"/g)) widths.add(Number(m[1]));
+  if (widths.size > 1) issues.push({ level: "error", where: "width", msg: `섹션 콘텐츠 폭 혼용 (${[...widths].sort((a, b) => a - b).join(" / ")}px) — 한 페이지는 하나의 콘텐츠 폭(720)` });
   return issues;
 }
 function buildFontFace(text) {
@@ -225,7 +273,7 @@ ${body}
 </body></html>`;
 
   const makePreview = (finalReport = report) => buildPreviewShell({ page, doc, report: finalReport, spec, assetLog, font });
-  const fontIssues = lintFonts(css + "\n" + PAGE_CSS, body);
+  const fontIssues = [...lintFonts(css + "\n" + PAGE_CSS, body), ...lintOds(body), ...lintSpacing(css, body), ...lintWidth(body)];
   if (!fontState.embedded) fontIssues.unshift({ level: "error", where: "font", msg: `Pretendard 서브셋을 임베드하지 못함 (${fontState.reason}) — 산출물이 시스템 폰트로 보임. 고치고 재빌드` });
   return { page, makePreview, stats: { pageKB: Math.round(page.length / 1024), assets: Object.keys(assets).length }, screenMisses, screenSources, fontIssues };
 }

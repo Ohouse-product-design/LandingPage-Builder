@@ -7,9 +7,9 @@
  *  - 에셋은 ODS 카탈로그 id 로만 해석 (query → 검색, 실패 시 생성형 슬롯으로 표시)
  */
 import path from "node:path";
-import { findAsset, searchAssets, objectKey, assetStyle, styleForRole, TINT_NAMES, TINT_PALETTES } from "./assets.mjs";
+import { findAsset, searchAssets, suggestOdsIcons, objectKey, assetStyle, styleForRole, TINT_NAMES, TINT_PALETTES } from "./assets.mjs";
 import { breakLines, textWidthPx, SLOT_METRICS } from "./linebreak.mjs";
-import { searchScreens, findScreen, screenImageEnv, screenImageUrl, findLoomShot } from "./screens.mjs";
+import { findScreen, searchScreens, resolveMockupShots, MOCKUP_ENVS } from "./screens.mjs";
 
 export const TITLE_LAYOUTS = ["center", "split"];
 
@@ -131,7 +131,12 @@ function resolveAsset(spec, { role, alt, used, log, where, tint }) {
       log.push({ where, source: "ods-search", query: s.query, id: best.id, score: best.score, alternatives: rest.slice(0, 3).map((r) => r.id) });
       return { ...a, assetId: best.id, type: best.kind === "svg" ? "svg" : "image" };
     }
-    log.push({ where, source: "placeholder", query: s.query, level: "warn", note: "카탈로그(Storybook 정의 ODS 에셋)에 맥락에 맞는 에셋 없음 → 플레이스홀더로 비움. 디자이너에게 에셋 요청", candidates: [best, ...rest].filter(Boolean).slice(0, 3).map((r) => `${r.id}(${r.score})`) });
+    const isIcon = /^icon/.test(role);
+    const odsIcons = isIcon ? suggestOdsIcons(s.query) : [];
+    log.push({ where, source: "placeholder", query: s.query, level: "warn", note: isIcon
+      ? `ODS Asset(Small SVG) 에 '${s.query}' 에 맞는 아이콘 없음 → 플레이스홀더. ${odsIcons.length ? `ODS 아이콘 후보: ${odsIcons.join(", ")} (@bucketplace/icons — 디자이너 확인 후 Asset 등록 또는 아이콘 지정)` : "ODS 아이콘(@bucketplace/icons)에도 유사 후보 없음 — 디자이너에게 아이콘 제작 요청"}`
+      : "카탈로그(Storybook 정의 ODS 에셋)에 맥락에 맞는 에셋 없음 → 플레이스홀더로 비움. 디자이너에게 에셋 요청",
+      candidates: [best, ...rest].filter(Boolean).slice(0, 3).map((r) => `${r.id}(${r.score})`), ...(odsIcons.length ? { odsIcons } : {}) });
   }
   return null; // 슬롯을 비워 컴포넌트의 placeholder 가 보이게 (임의 에셋 대체 금지)
 }
@@ -211,27 +216,25 @@ export function compileSpec(spec) {
       continue;
     }
     if (p === "mockup") {
-      // 목업 섹션: 실제 서비스 화면 소개. screen 은 스크린 디렉토리에서만 (query 검색 | id 지정) — 없으면 placeholder + warn
+      // 목업 섹션(2026-12 규칙): 화면 id 는 스크린 디렉토리 인덱스(query 검색 | id 지정)로 찾고, 이미지는 **Loom 캡처만**
+      //   mobile = web-375 / desktop = web-1024. 둘 중 없는 쪽은 '화면 미정' placeholder + warn. screen.files {mobile,desktop} 로 Loom 캡처 경로 직접 지정 가능
       const sc = typeof s.screen === "string" ? { query: s.screen } : (s.screen || {});
-      let hit = null;
-      if (sc.id) {
-        hit = findScreen(sc.id);
-        // 인덱스에 없어도 Loom 플러그인 캡처(~/Loom)가 있으면 그 화면으로 (인덱스는 부분본일 수 있음)
-        if (!hit && !sc.file) { const loom = findLoomShot(sc.id); if (loom) { sc.file = loom; sc.fromLoom = true; } }
-        if (!hit && !sc.file) assetLog.push({ where: `${id}.screen`, source: "placeholder", level: "warn", note: `스크린 디렉토리 인덱스·Loom 캡처 모두에 없는 id '${sc.id}' → 화면 미정` });
-      }
+      let hit = null, screenId = sc.id || null;
+      if (sc.id) { hit = findScreen(sc.id); if (!hit) assetLog.push({ where: `${id}.screen`, source: "screen-id", id: sc.id, level: "info", note: "스크린 디렉토리 인덱스에 없는 id — Loom 캡처 파일명(slug) 기준으로 탐색" }); }
       else if (sc.query) {
         const [best, ...rest] = searchScreens(sc.query, { limit: 4 });
-        if (best && best.score >= 4) { hit = best; assetLog.push({ where: `${id}.screen`, source: "screen-search", query: sc.query, id: best.id, score: best.score, alternatives: rest.map((r) => r.id) }); }
+        if (best && best.score >= 4) { hit = best; screenId = best.id; assetLog.push({ where: `${id}.screen`, source: "screen-search", query: sc.query, id: best.id, score: best.score, alternatives: rest.map((r) => r.id) }); }
         else assetLog.push({ where: `${id}.screen`, source: "placeholder", level: "warn", query: sc.query, note: "스크린 디렉토리에 맥락에 맞는 화면 없음 → 화면 미정. `lp screens \"키워드\"` 로 찾아 id 지정", candidates: [best, ...rest].filter(Boolean).map((r) => `${r.id}(${r.score})`) });
-      } else assetLog.push({ where: `${id}.screen`, source: "placeholder", level: "warn", note: "목업 섹션에 screen(query|id) 없음 → 화면 미정" });
-      if (hit) assetLog.push({ where: `${id}.screen`, source: "screen", id: hit.id, title: hit.title, ...(sc.file ? { file: sc.file } : {}) });
-      // Loom 캡처 파일만 있고 인덱스 id 가 없어도 허용 (screen: { file, alt })
-      const screenAsset = hit
-        ? { alt: sc.alt || hit.title, type: "image", url: `screen:${hit.id}/${hit.hash}/${screenImageEnv(hit)}`, screenId: hit.id, screenUrl: screenImageUrl(hit), ...(sc.file ? { screenFile: sc.file } : {}) }
-        : sc.file ? { alt: sc.alt || sc.id || "서비스 화면", type: "image", url: `screen:file`, screenFile: sc.file, screenId: sc.id, ...(sc.fromLoom ? { screenSource: "loom" } : {}) } : null;
-      if (!hit && sc.file) { assetLog.pop(); assetLog.push({ where: `${id}.screen`, source: "screen-file", file: sc.file }); }
-      out.push({ ...base, props: { ...TL, sectionTitle: autoBreak(`${where[id]}.title`, s.title || "", { mobile: { w: 375 - 32, f: 24 }, desktop: { w: 720 - 32, f: 30 }, maxLines: 2 }, { preferTwoLinesFrom: 12 }), sectionSubtitle: s.body || s.subtitle || "" }, assets: screenAsset ? [{ slotName: "screen", asset: screenAsset }] : [] });
+      } else if (!sc.files) assetLog.push({ where: `${id}.screen`, source: "placeholder", level: "warn", note: "목업 섹션에 screen(query|id|files) 없음 → 화면 미정" });
+      if (sc.file) assetLog.push({ where: `${id}.screen.file`, source: "placeholder", level: "error", note: "screen.file 은 폐지 — screen.files: { mobile: <web-375 캡처>, desktop: <web-1024 캡처> } 로 지정(Loom .loom/shots 경로만)" });
+      const shots = resolveMockupShots(screenId, { files: sc.files || {} });
+      const assets = [];
+      for (const [vp, r] of Object.entries(shots)) {
+        const slot = vp === "mobile" ? "screen" : "screenDesktop";
+        if (r.file) { assets.push({ slotName: slot, asset: { alt: sc.alt || hit?.title || screenId || "서비스 화면", type: "image", url: `screen:${vp}`, screenFile: r.file, screenId, screenViewport: vp, screenSource: r.source } }); assetLog.push({ where: `${id}.${slot}`, source: "loom", file: r.file, env: MOCKUP_ENVS[vp], id: screenId }); }
+        else assetLog.push({ where: `${id}.${slot}`, source: "placeholder", level: "warn", id: screenId || undefined, note: `${vp === "mobile" ? "모바일(web-375)" : "PC(web-1024)"} 목업 화면 미정 — ${r.reason}` });
+      }
+      out.push({ ...base, props: { ...TL, sectionTitle: autoBreak(`${where[id]}.title`, s.title || "", { mobile: { w: 375 - 32, f: 24 }, desktop: { w: 720 - 32, f: 30 }, maxLines: 2 }, { preferTwoLinesFrom: 12 }), sectionSubtitle: s.body || s.subtitle || "" }, assets });
       continue;
     }
     if (p === "cta-form") {

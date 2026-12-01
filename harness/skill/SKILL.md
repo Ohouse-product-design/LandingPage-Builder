@@ -35,7 +35,7 @@ node harness/bin/lp.mjs doctor # 매 세션: 아래 표의 상태를 한 번에 
 | 렌더 | Node 20+, npm, Chromium(Playwright) | Chromium 없으면 `build --no-qa` (렌더 QA 만 생략) |
 | ODS 에셋 | `bucketplace/design-assets` 읽기 권한 → `~/design-assets` (커버리지 ≥95%) | CDN 폴백(자동) → 플레이스홀더. `#ai_frontier` 에 권한 요청 또는 팀원 `pack-assets` 수령. 플레이스홀더 시안을 "완성"이라 말하지 않는다 |
 | 기획안 읽기 | 노션 링크 → `Notion` MCP(`notion-fetch`) · 구글독스 → `Google Drive` MCP · HTML/URL → Chrome 확장(`claude-in-chrome`) · 첨부 → 파일 읽기 | 커넥터가 없으면 사용자에게 본문 붙여넣기 요청(추측으로 채우지 않음) |
-| 목업 화면 | Loom 플러그인(`bucketplace-loom`): `loom` MCP + `~/Loom` 캡처 | '화면 미정' placeholder + "`/loom-setup` 후 재빌드" 안내 |
+| 목업 화면 | Loom 플러그인(`bucketplace-loom`): `loom` MCP + `~/Loom` 캡처 **env web-375(모바일)·web-1024(PC)** | 해당 뷰포트 '화면 미정' placeholder + "`/loom-setup` 후 그 env 로 compile_check shot → 재빌드" 안내 |
 | 그래픽 소재 티켓 | `Slack` MCP(드래프트 생성) + `#des_graphic_요청` 채널 멤버 | 티켓 본문만 답변에 적어 주고 직접 올리도록 안내 |
 | 퍼블리시 | Artifact 도구 | `preview.html` 파일로 전달 |
 
@@ -93,7 +93,8 @@ node harness/bin/lp.mjs sheet harness/out/<slug>
 ```
 - `asset-sheet.png` 로 톤·중복·의미 확인 → `references/03-assets.md`. **에셋은 카탈로그(Storybook 정의 ODS)에서만**, 같은 섹션은 한 스타일(flat/3d/photo)·한 팔레트(하네스 자동). 맞는 게 없으면 플레이스홀더로 두고 답변에 "에셋 미정 N곳 — 슬롯·의미·후보" 피드백. 생성형·파일·URL 에셋은 예외 없이 불가(validate error) — 제작 요청(7)으로 넘긴다. 글꼴은 Pretendard 고정(스펙에 글꼴 키 금지, 서브셋 미임베드는 error).
 - **히어로 소재가 [3] = 제작 요청**이면 히어로는 카탈로그 최선 후보(또는 플레이스홀더)로 두고 `assumptions` 에 "히어로 소재 제작 요청 예정" 표기.
-- **목업 섹션(`mockup`)** 화면은 Loom 플러그인에서: `loom` MCP `list_screens({track})`/`get_screen(id)` 로 id → `workbench_sketch_new({slug:"lp-<화면slug>", screen:id})` → `workbench_compile_check({project:"sketches/lp-<화면slug>", screenKey:id, shot:true, query:{env:"ios27-iphone-17"}})` → 스펙 `screen: {id, file}`(file 생략 시 `~/Loom` 캡처 자동 탐색). 없으면 '화면 미정' + "`/loom-setup` 후 재빌드". 다른 화면으로 대체하지 않는다.
+- **목업 섹션(`mockup`)** 이미지는 Loom 아카이브 캡처만: `loom` MCP `list_screens({track})`/`get_screen(id)` 로 id → `workbench_sketch_new({slug:"lp-<화면slug>", screen:id})` → `workbench_compile_check({project:"sketches/lp-<화면slug>", screenKey:id, shot:true, query:{env:"web-375"}})` 와 `query:{env:"web-1024"}` **두 env 모두** → 스펙 `screen: {id}`(`~/Loom` 캡처를 뷰포트별 자동 탐색, 직접 지정은 `files:{mobile,desktop}`). 없는 env 는 그 뷰포트만 '화면 미정' + "그 env 로 shot 후 재빌드". 다른 env·다른 화면·임의 이미지로 대체하지 않는다.
+- **섹션 구현 규칙(하네스 lint, 위반 error)**: 컨트롤은 ODS 컴포넌트(`src/components/ods` BoxButton·InputField·Switch·IconButton)만 · 글꼴 Pretendard 고정 · 간격 토큰 2/4 배수만 · 콘텐츠 폭 720 하나 · 아이콘/에셋은 ODS Asset 우선, 없으면 placeholder + 리포트의 ODS 아이콘 후보로 피드백. 리포트 `[error]` 가 하나라도 있으면 퍼블리시하지 말고 고친다.
 - `shot-mobile.png`·`shot-desktop.png` 는 한 번만 보고 명백한 깨짐만 확인. 컴포넌트 문제는 `src/components/preview/*` 에서 고치고 README 에 기록(하네스 CSS 덧칠 금지).
 
 ## 6. 퍼블리시 + 전달

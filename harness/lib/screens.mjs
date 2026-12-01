@@ -12,7 +12,7 @@
  *       - 이미지: workbench_sketch_new({slug, screen:id}) → workbench_compile_check({project:"sketches/<slug>", screenKey:id, shot:true, query:{env:"ios27-iphone-17"}})
  *                 → PNG 가 ~/Loom/tracks/sketches/projects/<slug>/.loom/shots/ 에 생김. 스펙 screen.file 로 넘기거나, 하네스가 ~/Loom 의 shots 를 화면 slug 로 자동 탐색
  *   이미지 캐시: ~/.lp-draft/screens/<hash>-<env>.webp  (또는 catalog/screens/, LP_SCREENS_DIR)
- *   네트워크가 막힌 환경(사내 프록시 등)에서 캐시에 없으면 placeholder + 리포트 warn — 임의 화면으로 대체하지 않음
+ *   ※ 2026-12: 목업 섹션 이미지는 Loom 캡처(web-375 / web-1024)만 쓴다(MOCKUP_ENVS). 디렉토리 인덱스는 화면 id 검색용
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -23,10 +23,19 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const SCREENS_ROOT = "https://static-contents.datapl.datahou.se/v2/common/ohouse-design/";
 export const SCREENS_INDEX = path.join(here, "..", "catalog", "ohouse-screens-index.json");
 export const DEFAULT_ENV = "ios27-iphone-17";
+/**
+ * 목업 화면 규칙(2026-12): 목업 이미지는 **Loom 에 아카이브된 캡처만** 쓴다.
+ *   모바일(mobile·tablet 뷰포트) = env `web-375` (375×840 @2x) / PC(desktop 뷰포트) = env `web-1024` (1024×832)
+ *   다른 env(ios27-iphone-17·web-1366 등)·스크린 디렉토리 다운로드·임의 파일은 쓰지 않는다 → 없으면 '화면 미정' placeholder + warn
+ *   Loom 에 1025 env 는 없다 — PC 는 Loom 이 정의한 데스크톱 env `web-1024` 로 고정(빌더 desktop 브레이크포인트 ≥1024 와 일치)
+ */
+export const MOCKUP_ENVS = { mobile: "web-375", desktop: "web-1024" };
+export const MOCKUP_VIEWPORT = { mobile: { w: 375, h: 840, scale: 2 }, desktop: { w: 1024, h: 832, scale: 1 } };
 
 export function loomHome() { return process.env.LOOM_HOME || path.join(os.homedir(), "Loom"); }
-/** Loom 작업 폴더의 compile_check 캡처(.loom/shots/*.png) 중 화면 slug·env 가 맞는 최신 파일 */
-export function findLoomShot(screenId, env = DEFAULT_ENV) {
+export function isLoomFile(f) { const r = path.resolve(loomHome()); const a = path.resolve(String(f || "").replace(/^~/, os.homedir())); return a.startsWith(r + path.sep) && a.includes(`${path.sep}.loom${path.sep}shots${path.sep}`); }
+/** Loom 작업 폴더의 compile_check 캡처(.loom/shots/*.png) 중 화면 slug 와 **env 가 정확히 일치하는** 최신 파일. env 가 다르면 쓰지 않는다 */
+export function findLoomShot(screenId, env = MOCKUP_ENVS.mobile) {
   const root = loomHome();
   if (!fs.existsSync(root)) return null;
   const slug = screenId.split("/").pop();
@@ -37,14 +46,31 @@ export function findLoomShot(screenId, env = DEFAULT_ENV) {
     for (const e of ents) {
       const f = path.join(dir, e.name);
       if (e.isDirectory()) { if (e.name === "node_modules" || e.name === ".loom-engines" || e.name === ".cache") continue; walk(f, depth + 1); }
-      else if (/\.png$/i.test(e.name) && dir.includes(`${path.sep}.loom${path.sep}shots`) && e.name.includes(slug)) {
-        hits.push({ f, mtime: fs.statSync(f).mtimeMs, envMatch: e.name.includes(env) ? 1 : 0 });
+      else if (/\.png$/i.test(e.name) && dir.includes(`${path.sep}.loom${path.sep}shots`) && e.name.includes(slug) && e.name.includes(`-env-${env}-`)) {
+        hits.push({ f, mtime: fs.statSync(f).mtimeMs });
       }
     }
   };
   walk(root, 0);
-  hits.sort((a, b) => b.envMatch - a.envMatch || b.mtime - a.mtime);
+  hits.sort((a, b) => b.mtime - a.mtime);
   return hits[0]?.f || null;
+}
+/** 뷰포트별 목업 이미지 해석: 지정 file(Loom 캡처 경로만, env 가 파일명에 있어야 함) → Loom 자동 탐색. 그 외 출처 없음 */
+export function resolveMockupShots(screenId, { files = {} } = {}) {
+  const out = {};
+  for (const [vp, env] of Object.entries(MOCKUP_ENVS)) {
+    const f = files[vp];
+    if (f) {
+      const abs = String(f).replace(/^~/, os.homedir());
+      if (!isLoomFile(abs)) { out[vp] = { file: null, reason: `screen.files.${vp} '${f}' 는 ~/Loom 의 .loom/shots 캡처가 아님 — Loom 캡처만 허용` }; continue; }
+      if (!abs.includes(`-env-${env}-`)) { out[vp] = { file: null, reason: `screen.files.${vp} 는 env ${env} 캡처가 아님(파일명에 -env-${env}- 없음)` }; continue; }
+      if (!fs.existsSync(abs)) { out[vp] = { file: null, reason: `screen.files.${vp} 파일 없음: ${f}` }; continue; }
+      out[vp] = { file: abs, source: "file" }; continue;
+    }
+    const loom = screenId ? findLoomShot(screenId, env) : null;
+    out[vp] = loom ? { file: loom, source: "loom" } : { file: null, reason: `Loom 에 '${screenId || "(id 없음)"}' 의 ${env} 캡처 없음 — workbench_compile_check({screenKey, shot:true, query:{env:"${env}"}}) 로 찍은 뒤 재빌드` };
+  }
+  return out;
 }
 
 export function screensCacheDirs() {
@@ -98,7 +124,7 @@ export function screenCacheFile(s, env = screenImageEnv(s)) {
   return null;
 }
 
-/** 지정 file → Loom 캡처(~/Loom 안의 .loom/shots) → 캐시 → 다운로드 시도(사내 프록시 환경은 실패) → null. 반환 {file, source} */
+/** (레거시 · 목업에는 쓰지 않음) 지정 file → Loom 캡처 → 캐시 → 다운로드. `lp screens` 미리보기 용 */
 export async function resolveScreenImage(s, { env = s ? screenImageEnv(s) : DEFAULT_ENV, file = null } = {}) {
   if (file) { for (const c of [file, path.resolve(file), file.replace(/^~/, os.homedir())]) if (fs.existsSync(c)) return { file: c, source: "file" }; }
   const loom = s ? findLoomShot(s.id, env) : null;

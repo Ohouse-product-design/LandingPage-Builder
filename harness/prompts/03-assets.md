@@ -20,7 +20,8 @@
 에셋 스타일은 `flat`(숏컷 SVG) · `3d`(ODS 3D 일러스트) · `photo`(실사 `AssetPhoto*`) 세 가지. 슬롯 역할이 스타일을 정한다 — 24 이하(리스트 leading)는 **flat만**, 24 초과(카드 안 40·히어로)는 **3d만**(query 에 '사진·실사' 가 있으면 photo만). 검색은 해당 스타일만 후보로 보고, `id` 로 다른 스타일을 지정하면 비우고 warn. 한 섹션에 두 스타일이 섞이면 validate error.
 
 ## 목업 섹션 화면 — 스크린 디렉토리에서만
-`mockup` 섹션의 폰 화면은 **Loom 플러그인(bucketplace-loom)이 동기화한 정본 화면**에서 가져온다 — `loom` MCP `list_screens`/`get_screen` 으로 id 를 찾고 `workbench_sketch_new` → `workbench_compile_check({shot:true, query:{env:"ios27-iphone-17"}})` 로 찍은 PNG 를 `screen.file` 로(생략 시 `~/Loom` 의 `.loom/shots` 를 자동 탐색). 하네스는 PNG 를 402:874 비율로 상단 크롭해 임베드. Loom 이 없으면 스크린 디렉토리 인덱스(`lp screens "키워드"`)·캐시·다운로드 순으로 시도하고, 그래도 없으면 '화면 미정' placeholder + warn — 다른 화면·임의 이미지로 대체하지 않는다.
+`mockup` 섹션 이미지는 **Loom 플러그인(bucketplace-loom)에 아카이브된 캡처만** 쓴다 — 모바일(mobile·tablet 뷰포트)은 env `web-375`(375×840 @2x), PC(desktop 뷰포트)는 env `web-1024`(1024×832). `loom` MCP `list_screens`/`get_screen` 으로 id 를 찾고 `workbench_sketch_new` → `workbench_compile_check({shot:true, query:{env:"web-375"}})` 와 `({env:"web-1024"})` 두 번 찍는다. 하네스가 `~/Loom` 의 `.loom/shots` 에서 slug·env 가 맞는 최신 PNG 를 뷰포트별로 고르고(모바일 375:840, PC 1024:832 상단 크롭), 데스크톱 뷰포트는 브라우저 프레임으로 렌더한다. 다른 env(ios27-iphone-17·web-1366)·스크린 디렉토리 다운로드·임의 이미지는 쓰지 않는다 — 없는 env 는 그 뷰포트만 '화면 미정' placeholder + warn(어느 env 를 찍어야 하는지 표시).
+섹션 안 컨트롤(버튼·입력·스위치)은 ODS 컴포넌트(`src/components/ods`)만, 간격은 2·4 배수 토큰만, 콘텐츠 폭은 페이지에 720 하나 — 하네스가 산출물을 lint 해 위반은 error. 아이콘 슬롯에 맞는 ODS Asset 이 없으면 비우고 리포트의 ODS 아이콘 후보(`@bucketplace/icons`)로 피드백한다.
 
 ## 컬러·폰트 위계 (2026-12)
 폰트·텍스트 컬러·버튼·카드·아이콘은 **ODS 토큰 위계**를 그대로 쓴다(컴포넌트가 강제, 스펙에서 바꿀 수 없음). 예외는 **강조 영역의 섹션 배경**: 히어로나 강조가 필요한 콘텐츠 섹션은 `background` 로 임의 색·그라데이션을 줄 수 있다(ODS 팔레트 제한 없음). 배경이 어두우면 히어로 텍스트만 흰 계열로 전환되고 CTA 버튼은 ODS primary 그대로.
