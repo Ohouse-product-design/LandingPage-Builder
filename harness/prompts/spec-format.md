@@ -12,7 +12,6 @@ Claude 가 기획서를 해석해 작성하는 **유일한 산출물**. HTML·CS
   "titleLayout": "center" | "split",         // 필수 · 페이지당 하나. center=[타이틀][에셋] 중앙 정렬 / split=[타이틀][에셋] 일렬(좌 텍스트·우 에셋)
   "autoLineBreak": true,                     // 선택. false 면 타이틀 자동 줄바꿈 끔 (기본 true)
   "assetPalette": "GenuineBlue",            // 선택. ODS 에셋 컬러 우선순위 (기본 GenuineBlue)
-  "allowGeneratedAssets": false,            // 기본 false. 카탈로그 외 생성형 에셋 금지 — 디자이너 승인 시에만 true
   "meta": { "slug": "moving-clean", "title": "SEO title ≤60", "description": "≤120", "category": "moving|rental|interior|other", "brand": "오늘의집" },
   "cta":  { "label": "견적 받기 (≤20, 동사형)", "href": "#apply" },
   "sections": [ /* 아래 프리셋들. header·sticky-cta·footer 는 생략하면 자동 추가 */ ]
@@ -48,7 +47,8 @@ Claude 가 기획서를 해석해 작성하는 **유일한 산출물**. HTML·CS
 ```jsonc
 "asset": { "query": "이사 트럭", "alt": "이삿짐 트럭" }     // ODS 카탈로그 검색 (기본)
 "asset": { "id": "AssetBellLargeGenuineBlueView2" }          // 확정 id
-"asset": { "file": "...png", "prompt": "…", "alt": "…" }        // 생성형 — allowGeneratedAssets:true 일 때만, 기본 플레이스홀더
+// `file` / `url` / `prompt`(생성형) 는 쓸 수 없음 → validate error. 카탈로그에 없으면 asset 을 비워 두고 제작 요청
+// 글꼴 키(font / fontFamily / style 의 font-family) 도 금지 — 모든 텍스트는 Pretendard(ODS 타이포 토큰) 고정
 "asset": "이사 트럭"                                          // query 축약형
 "icon":  { "query": "자물쇠 보안" }                            // pillcard·stepcard 아이콘 → ODS 숏컷(Small SVG) 우선 검색
 "screen": { "query": "이사 매칭 업체 목록" } 또는 { "id": "life-service/moving/matching-partner-list" }   // mockup 섹션 — `lp screens "키워드"` 로 검색

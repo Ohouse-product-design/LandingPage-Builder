@@ -127,10 +127,27 @@ async function buildCss(markup) {
   return res.css;
 }
 
-/** 페이지에 실제 쓰인 글자만 남긴 Pretendard Variable woff2 (pyftsubset) */
+/** 글꼴 규칙: 페이지의 모든 텍스트는 Pretendard 하나 (ODS 타이포). 서브셋 임베드 실패는 error — 시스템 폰트로 조용히 대체하지 않는다 */
+export const fontState = { embedded: false, reason: null };
+const PRETENDARD_STACK = '"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+/** 최종 CSS·마크업에서 Pretendard 가 아닌 글꼴 지정을 찾는다 (첫 번째 패밀리 기준). Tailwind preflight 의 code/pre 모노 규칙은 아래 inherit 로 덮이므로 제거 후 검사 */
+export function lintFonts(css, body) {
+  const issues = [];
+  const first = (v) => v.split(",")[0].replace(/['"]/g, "").trim();
+  for (const m of css.matchAll(/([^{}]+)\{[^}]*?font-family\s*:\s*([^;}]+)/g)) {
+    const fam = first(m[2]);
+    if (!/^pretendard$/i.test(fam) && fam !== "inherit") issues.push({ level: "error", where: `css ${m[1].trim().slice(0, 60)}`, msg: `Pretendard 외 글꼴 '${fam}' — 모든 텍스트는 Pretendard 고정` });
+  }
+  for (const m of body.matchAll(/style="[^"]*font(?:-family)?\s*:\s*([^;"]+)/g)) {
+    const fam = first(m[1].replace(/^[^,]*?\d\S*\s+/, ""));
+    if (!/^pretendard$/i.test(fam)) issues.push({ level: "error", where: "inline style", msg: `인라인 글꼴 '${fam}' — Pretendard 고정` });
+  }
+  return issues;
+}
 function buildFontFace(text) {
+  fontState.embedded = false;
   const ttf = path.join(ROOT, "node_modules/pretendard/dist/public/variable/PretendardVariable.ttf");
-  if (!fs.existsSync(ttf)) return "";
+  if (!fs.existsSync(ttf)) { fontState.reason = "node_modules/pretendard 없음 — npm install"; return ""; }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lpfont-"));
   const chars = path.join(tmp, "chars.txt");
   const out = path.join(tmp, "p.woff2");
@@ -139,8 +156,9 @@ function buildFontFace(text) {
   try {
     execFileSync("pyftsubset", [ttf, `--text-file=${chars}`, "--flavor=woff2", `--output-file=${out}`, "--layout-features=*"], { stdio: "ignore" });
   } catch {
-    try { execFileSync("python3", ["-m", "fontTools.subset", ttf, `--text-file=${chars}`, "--flavor=woff2", `--output-file=${out}`, "--layout-features=*"], { stdio: "ignore" }); } catch { return ""; }
+    try { execFileSync("python3", ["-m", "fontTools.subset", ttf, `--text-file=${chars}`, "--flavor=woff2", `--output-file=${out}`, "--layout-features=*"], { stdio: "ignore" }); } catch { fontState.reason = "pyftsubset 실행 실패 — pip install fonttools brotli"; return ""; }
   }
+  fontState.embedded = true; fontState.reason = null;
   const b64 = fs.readFileSync(out).toString("base64");
   return `@font-face{font-family:"Pretendard";font-weight:45 920;font-style:normal;font-display:swap;src:url(data:font/woff2;base64,${b64}) format("woff2")}`;
 }
@@ -155,6 +173,8 @@ html,body{margin:0;background:#fff;color:#141414;word-break:keep-all;overflow-wr
 @media (min-width:1024px){.lp-vp-desktop{display:block}}
 .lp-vp-desktop>section>*{margin-inline:auto}
 /* 섹션 배경은 full width — 콘텐츠 폭(720 / 캐로셀 1256)은 컴포넌트의 contentWidth 래퍼가 제한 */
+/* 글꼴 고정: 자식 요소·유틸리티가 다른 패밀리를 지정해도 Pretendard 로 상속 (Tailwind preflight 의 code/pre 모노 포함) */
+body *,body ::before,body ::after{font-family:inherit}
 [data-lottie-placeholder]{background:#F7F9FA;border-radius:12px}
 .lp-row::-webkit-scrollbar{display:none}
 /* 섹션 스크롤 리빌(기본): 뷰포트에 들어오면 아래→위로 올라오며 나타남. JS 가 html.lp-reveal 을 붙였을 때만 숨김 → JS 없음·리듀스드 모션·QA 캡처는 그대로 보임 */
@@ -166,7 +186,7 @@ html.lp-reveal [data-reveal].is-in [data-mockup-phone]{transform:translate(-50%,
 @media (prefers-reduced-motion:reduce){html.lp-reveal [data-reveal] [data-mockup-phone]{transform:translateX(-50%);transition:none}}
 @media (prefers-reduced-motion:reduce){html.lp-reveal [data-reveal]{opacity:1;transform:none;transition:none}}
 html.lp-outline section{outline:1px dashed rgba(0,161,255,.55);outline-offset:-1px;position:relative}
-html.lp-outline section::before{content:attr(data-preset);position:absolute;z-index:30;top:4px;left:4px;font:600 10px/1 system-ui;background:#00A1FF;color:#fff;padding:3px 5px;border-radius:3px}
+html.lp-outline section::before{content:attr(data-preset);position:absolute;z-index:30;top:4px;left:4px;font:600 10px/1 "Pretendard",system-ui;background:#00A1FF;color:#fff;padding:3px 5px;border-radius:3px}
 html.lp-focus section.lp-hit{outline:2px solid #00A1FF;outline-offset:-2px}
 `;
 
@@ -186,7 +206,9 @@ export async function assemble(doc, { report = null, spec = null, assetLog = [] 
   body = await rewriteExternal(body, put);
   body = body.replace(/src="lp-asset:\/\/(a\d+)"/g, 'data-lpa="$1" src="data:,"');
 
-  const css = await buildCss(body);
+  let css = await buildCss(body);
+  css = css.replace(/(code,\s*kbd,\s*samp,\s*pre\s*\{[^}]*?)font-family:[^;]+;/, "$1"); // preflight 모노 글꼴 제거 → Pretendard 상속
+  css = css.replace(/font-family:\s*ui-sans-serif[^;]*;/g, `font-family:${PRETENDARD_STACK};`); // preflight html 기본 글꼴 → Pretendard
   const textContent = body.replace(/<[^>]+>/g, " ");
   const font = buildFontFace(textContent + (doc.meta.title || ""));
   const page = `<!doctype html>
@@ -203,7 +225,9 @@ ${body}
 </body></html>`;
 
   const makePreview = (finalReport = report) => buildPreviewShell({ page, doc, report: finalReport, spec, assetLog, font });
-  return { page, makePreview, stats: { pageKB: Math.round(page.length / 1024), assets: Object.keys(assets).length }, screenMisses, screenSources };
+  const fontIssues = lintFonts(css + "\n" + PAGE_CSS, body);
+  if (!fontState.embedded) fontIssues.unshift({ level: "error", where: "font", msg: `Pretendard 서브셋을 임베드하지 못함 (${fontState.reason}) — 산출물이 시스템 폰트로 보임. 고치고 재빌드` });
+  return { page, makePreview, stats: { pageKB: Math.round(page.length / 1024), assets: Object.keys(assets).length }, screenMisses, screenSources, fontIssues };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

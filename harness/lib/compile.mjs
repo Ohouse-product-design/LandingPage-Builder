@@ -104,15 +104,10 @@ function resolveAsset(spec, { role, alt, used, log, where, tint }) {
   if (!spec) return undefined;
   const s = typeof spec === "string" ? (spec.startsWith("Asset") ? { id: spec } : { query: spec }) : spec;
   const a = { alt: s.alt || alt || "", type: "image", ...(tint ? { tint } : {}) };
-  if (s.file) {
-    // 생성형(임의) 에셋은 기본 차단 — Storybook/ODS 카탈로그에 정의된 에셋만 사용 (2026-10 규칙).
-    // 예외: spec.allowGeneratedAssets === true 일 때만 허용 (디자이너 승인 하에)
-    if (!ALLOW_GENERATED.value) {
-      log.push({ where, source: "placeholder", level: "warn", note: `생성형 에셋 '${path.basename(s.file)}' 은 사용하지 않음 → 플레이스홀더. 카탈로그 에셋으로 교체하거나 디자이너에게 에셋 제작 요청`, query: s.prompt });
-      return null; // 슬롯을 비워 컴포넌트의 placeholder 가 보이게
-    }
-    log.push({ where, source: "generated", file: s.file, prompt: s.prompt });
-    return { ...a, url: `file:${s.file}` };
+  if (s.file || s.url || s.prompt) {
+    // 에셋은 ODS 카탈로그(Storybook 정의)에 있는 것만. 파일·URL·생성형 프롬프트는 예외 없이 차단 (2026-12 규칙 — allowGeneratedAssets 플래그 폐지)
+    log.push({ where, source: "placeholder", level: "error", note: `카탈로그 외 에셋(${s.file ? `file '${path.basename(s.file)}'` : s.url ? "url" : "생성형 prompt"})은 쓸 수 없음 → 플레이스홀더. \`lp assets "키워드"\` 로 ODS 에셋을 찾아 id|query 로 지정하거나 #des_graphic_요청 으로 제작 요청`, query: s.prompt || s.query });
+    return null;
   }
   if (s.id) {
     const hit = findAsset(s.id);
@@ -146,11 +141,17 @@ const PALETTE = { value: "GenuineBlue" };
 const DENSE = { titleMaxPx: 127, bodyMaxPx: 127 * 2 };
 /** 표 2열 판정 — 모바일(360 사용폭) 2열 셀 폭 176 − 행 패딩 40 = 136px 안에 행 텍스트 1줄, 타이틀 바 17px */
 const TABLE_COMPACT = { rowFontPx: 16, rowMaxPx: 136, titleFontPx: 17, titleMaxPx: 150 };
-const ALLOW_GENERATED = { value: false };
+/** 섹션·히어로 `background` 는 색/그라데이션만 — 이미지(url)·외부 리소스는 ODS 에셋 규칙 밖이라 버린다 */
+export function sanitizeBackground(bg, where, log) {
+  if (!bg) return undefined;
+  const v = String(bg).trim();
+  if (/url\s*\(|image-set|<|data:|https?:/i.test(v)) { log.push({ where: `${where}.background`, source: "placeholder", level: "error", note: "background 에 이미지·URL 불가 — hex 색 또는 gradient 만. 비주얼은 ODS 에셋 슬롯(asset)으로" }); return undefined; }
+  if (!/^(#[0-9a-f]{3,8}|rgba?\(|hsla?\(|(linear|radial|conic)-gradient\()/i.test(v)) { log.push({ where: `${where}.background`, source: "placeholder", level: "error", note: `background '${v.slice(0, 40)}' 형식 불가 — hex 색 또는 gradient 만` }); return undefined; }
+  return v;
+}
 export function compileSpec(spec) {
   PALETTE.value = spec.assetPalette ?? "GenuineBlue";
   const pageTint = TINT_NAMES.includes(spec.assetPalette) ? spec.assetPalette : (Object.entries(TINT_PALETTES).find(([, v]) => v.ods === PALETTE.value)?.[0] || "blue");
-  ALLOW_GENERATED.value = spec.allowGeneratedAssets === true;
   // 타이틀 레이아웃: 페이지에 하나만. 섹션별 지정은 무시하고 notes 로 알린다 (validate 가 error 처리)
   const titleLayout = TITLE_LAYOUTS.includes(spec.titleLayout) ? spec.titleLayout : "split";
   const breaks = []; // 자동 줄바꿈 기록 → 리포트
@@ -203,8 +204,9 @@ export function compileSpec(spec) {
       const asset = resolveAsset(s.asset, { role: "media", alt: s.title, used, log: assetLog, where: `${id}.background`, tint: TINT_NAMES.includes(s.palette) ? s.palette : pageTint });
       const heroTitle = autoBreak(`${where[id]}.title`, s.title || "", { ...SLOT_METRICS.heroTitle[titleLayout], maxLines: SLOT_METRICS.heroTitle.maxLines }, { preferTwoLinesFrom: 12 });
       // 강조 배경: 히어로 섹션 배경은 ODS 팔레트 제한 없이 자유(색/그라데이션). 컴포넌트는 그대로. 어두우면 텍스트만 흰 계열
-      const bgProps = s.background ? { background: s.background, ...(s.backgroundTone ? { backgroundTone: s.backgroundTone } : {}) } : {};
-      if (s.background) notes.push(`${id}: 강조 배경 적용 (${s.background}) — 컴포넌트 토큰은 ODS 유지`);
+      const heroBg = sanitizeBackground(s.background, id, assetLog);
+      const bgProps = heroBg ? { background: heroBg, ...(s.backgroundTone ? { backgroundTone: s.backgroundTone } : {}) } : {};
+      if (heroBg) notes.push(`${id}: 강조 배경 적용 (${heroBg}) — 컴포넌트 토큰은 ODS 유지`);
       out.push({ ...base, props: { ...TL, ...bgProps, eyebrow: s.eyebrow || "", title: heroTitle, subtitle: s.subtitle || "", primaryCtaLabel: s.cta || ctaLabel, secondaryCtaLabel: s.secondaryCta || "" }, assets: asset ? [{ slotName: "background", asset }] : [] });
       continue;
     }
@@ -327,7 +329,7 @@ export function compileSpec(spec) {
     if (cardMetric) items.forEach((it, i) => { const t = it.title; if (!t) return; const r = breakLines(t, { maxWidthPx: cardMetric.mobile.w, fontPx: cardMetric.mobile.f, maxLines: cardMetric.maxLines }); if (r.overflow) breaks.push({ where: `${where[id]}.items[${i}].title`, from: t, overflow: true, maxLinePx: Math.round(r.maxLinePx), limitPx: cardMetric.mobile.w, maxLines: cardMetric.maxLines }); });
     // 리스트 타입 서브타이틀(1줄 ellipsis)도 모바일 폭 검사
     if (rule.usage === "pillcard") items.forEach((it, i) => { const t = it.body; if (!t) return; const m = SLOT_METRICS.pillBody; const r = breakLines(t, { maxWidthPx: m.mobile.w, fontPx: m.mobile.f, maxLines: 1 }); if (r.overflow) breaks.push({ where: `${where[id]}.items[${i}].body`, from: t, overflow: true, maxLinePx: Math.round(r.maxLinePx), limitPx: m.mobile.w, maxLines: 1 }); });
-    out.push({ ...base, props: { ...TL, ...(s.background ? { background: s.background } : {}), sectionTitle: autoBreak(`${where[id]}.title`, s.title || "", SLOT_METRICS.sectionTitle, { preferTwoLinesFrom: 12 }), sectionSubtitle: s.subtitle || "" }, slots: { content: [card] } });
+    out.push({ ...base, props: { ...TL, ...((b) => (b ? { background: b } : {}))(sanitizeBackground(s.background, where[id], assetLog)), sectionTitle: autoBreak(`${where[id]}.title`, s.title || "", SLOT_METRICS.sectionTitle, { preferTwoLinesFrom: 12 }), sectionSubtitle: s.subtitle || "" }, slots: { content: [card] } });
   }
 
   for (const a of assetLog) a.where = a.where.replace(/^sec-[a-z-]+-\d+/, (m) => where[m] || m);

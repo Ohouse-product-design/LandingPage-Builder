@@ -78,7 +78,8 @@ open harness/out/moving-1person/preview.html
 `lib/compile.mjs chooseCardUsage` 가 아이템 형태 신호로 결정적으로 고르고(`links[]` → linkcard, 설명 없는 ≤14자+아이콘 → pillcard, 단일 카드 '라벨: 값'+단위 → kvcard, ≥5단계/아이콘만/보조문 안내 → stepcard), 스펙 `card:` 로 허용 목록 안에서 override. 근거는 리포트 `info`. 필·단계 아이콘은 `icon-small` 역할로 ODS 숏컷(Small SVG) 우선.
 
 ## 에셋 규칙 (2026-10)
-- Storybook/ODS 카탈로그에 정의된 에셋만. 없으면 플레이스홀더 + 리포트 `warn`(어느 슬롯이 비었는지) — 임의 생성·유사 대체 금지. 생성형은 `allowGeneratedAssets: true` 일 때만
+- **에셋은 ODS 카탈로그(Storybook 정의)만.** 없으면 플레이스홀더 + 리포트 `warn`(어느 슬롯이 비었는지) — 임의 생성·유사 대체 금지. `file`·`url`·`prompt`(생성형) 지정과 `background` 의 이미지는 예외 없이 `error`(폐지된 `allowGeneratedAssets` 포함)
+- **글꼴은 Pretendard 하나.** 스펙에 글꼴 키(`font`/`fontFamily`/인라인 style)가 있으면 `error`, 산출물 CSS 는 `body *{font-family:inherit}` 로 상속 고정 + 빌드 후 Pretendard 외 패밀리 lint. 서브셋 임베드 실패(fonttools 없음)도 `error` — 시스템 폰트로 조용히 대체하지 않는다
 - 슬롯 크기로 역할 결정: **24 이하 → 아이콘(숏컷 SVG)**, 24 초과 → 3D 에셋. 리스트 leading icon: bg 박스 40 안에 ≤24 · 카드 안 에셋: 40 고정 · 프로세스: 넘버링 leading(에셋 없음) · 히어로는 예외
 - usp·조건 설명 섹션의 기본은 **리스트 타입(pillcard)**: 배경색 카드 + 아이콘 24 + 제목(+서브타이틀 1줄). 배경은 회색 일괄(베리언츠는 스펙 `tone:"cases"` 명시 시에만)
 - 같은 섹션 아이콘 팔레트 틴트(blue/red/orange/green/mono): 임베드 시 hue 치환(명도·채도 보존), 평면 아이콘 중간 회색도 착색. 섹션 `palette` > 페이지 `assetPalette` > blue

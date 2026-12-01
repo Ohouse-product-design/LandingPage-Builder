@@ -67,7 +67,7 @@ if (cmd === "catalog") {
   const q = rest.filter((x, i) => !x.startsWith("--") && !rest[i - 1]?.startsWith("--")).join(" ");
   const res = searchAssets(q, { role: flag("role", "media"), limit: Number(flag("limit", 8)) });
   for (const a of res) console.log(`${String(a.score).padStart(4)}  ${a.id.padEnd(48)} ${a.kind.padEnd(5)} ${a.keywords.slice(0, 8).join(", ")}`);
-  if (!res.length) console.log("(결과 없음 → 생성형 이미지 대상)");
+  if (!res.length) console.log("(결과 없음 → 슬롯을 비워 두고 #des_graphic_요청 으로 제작 요청 — 카탈로그 외 에셋은 쓸 수 없음)");
 } else if (cmd === "validate") {
   const spec = readSpec(rest[0]);
   const { assetLog, notes, breaks, cardChoices } = compileSpec(spec);
@@ -79,7 +79,8 @@ if (cmd === "catalog") {
   const { doc, assetLog, notes, where, breaks, cardChoices } = compileSpec(spec);
   const report = validateSpec(spec, { assetLog, notes, breaks, cardChoices });
   const { assemble } = await import("../lib/assemble.mjs");
-  const { page, makePreview, stats, screenMisses = [], screenSources = [] } = await assemble(doc, { report, spec, assetLog });
+  const { page, makePreview, stats, screenMisses = [], screenSources = [], fontIssues = [] } = await assemble(doc, { report, spec, assetLog });
+  report.issues.push(...fontIssues); // 글꼴 규칙: Pretendard 외 글꼴·서브셋 미임베드는 error
   for (const s of screenSources) report.issues.push({ level: "info", where: `screen ${s.where}`, msg: `화면 이미지 출처: ${s.source === "loom" ? "Loom 플러그인 캡처" : s.source === "file" ? "지정 파일" : s.source === "cache" ? "로컬 캐시" : "스크린 디렉토리 다운로드"} — ${s.file}` });
   for (const m of screenMisses) report.issues.push({ level: "warn", where: `screen ${m.where}`, msg: `스크린 디렉토리 화면 이미지를 받지 못해 '화면 미정' placeholder — Loom 플러그인이 있으면 workbench_compile_check(shot:true) 로 찍은 PNG 를 screen.file 로 지정(~/Loom 의 .loom/shots 는 자동 탐색), 없으면 네트워크가 열린 곳에서 \`lp screens sync\` 후 재빌드하거나 ${m.url} 을 ~/.lp-draft/screens/ 에 저장` });
   if (!SLUG_RE.test(doc.meta.slug)) { console.error(`meta.slug '${doc.meta.slug}' 는 출력 폴더 이름으로 쓸 수 없습니다 (영문 소문자·숫자·하이픈)`); process.exit(2); }
@@ -126,7 +127,7 @@ if (cmd === "catalog") {
   let sharpOk = false; try { await import("sharp"); sharpOk = true; } catch {}
   lines.push(`${ok(sharpOk)} sharp (에셋 변환)${sharpOk ? "" : " — npm install 필요"}`);
   const pyft = tryRun("pyftsubset --help >/dev/null 2>&1 && echo ok") || tryRun("python3 -c 'import fontTools,brotli;print(\"ok\")'");
-  lines.push(`${ok(!!pyft)} fonttools+brotli (Pretendard 서브셋)${pyft ? "" : " — pip install fonttools brotli (없어도 빌드는 되지만 폰트가 시스템 폰트로 대체)"}`);
+  lines.push(`${ok(!!pyft)} fonttools+brotli (Pretendard 서브셋)${pyft ? "" : " — pip install fonttools brotli (없으면 빌드 리포트 error: 글꼴은 Pretendard 고정이라 시스템 폰트 대체 불가)"}`);
   const pw = tryRun("npm root -g") ; let pwOk = false; try { const { createRequire } = await import("node:module"); const r = createRequire((pw || "") + "/"); r("playwright"); pwOk = true; } catch { try { await import("playwright"); pwOk = true; } catch {} }
   lines.push(`${ok(pwOk)} playwright (렌더 QA)${pwOk ? "" : " — 없으면 --no-qa 로 빌드"}`);
   if (root) {

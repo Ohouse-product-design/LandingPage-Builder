@@ -35,6 +35,18 @@ export const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export function validateSpec(spec, { assetLog = [], notes = [], breaks = [], cardChoices = [] } = {}) {
   const issues = [];
   const push = (level, where, msg, fix) => issues.push({ level, where, msg, ...(fix ? { fix } : {}) });
+  // 고정 규칙: 글꼴은 Pretendard(ODS) 하나, 에셋은 ODS 카탈로그만 — 스펙에서 우회하는 키는 모두 error
+  if (spec.allowGeneratedAssets !== undefined) push("error", "allowGeneratedAssets", "폐지된 플래그 — 에셋은 ODS 카탈로그에 정의된 것만 사용 (생성형·파일·URL 불가)");
+  (function scan(v, at) {
+    if (!v || typeof v !== "object") return;
+    for (const [k, val] of Object.entries(v)) {
+      const w = at ? `${at}.${k}` : k;
+      if (/^(font|fontFamily|font-family|typeface)$/i.test(k)) push("error", w, `글꼴 지정 불가 — 모든 텍스트는 Pretendard(ODS 타이포 토큰) 고정`);
+      if (/^(style|css|className|class)$/i.test(k) && typeof val === "string" && /font-family|font:/i.test(val)) push("error", w, "인라인 글꼴 지정 불가 — Pretendard 고정");
+      if (/^(file|url|src|prompt)$/i.test(k) && /asset|icon|image|background/i.test(at) && !/screen/i.test(at)) push("error", w, "카탈로그 외 에셋 불가 — ODS 에셋 id|query 로 지정, 없으면 비워 두고 제작 요청");
+      scan(val, w);
+    }
+  })(spec, "");
   const check = (where, value, [max, maxLine, required]) => {
     if (required && !String(value ?? "").trim()) return push("error", where, "필수 항목이 비어 있음");
     if (!value) return;
