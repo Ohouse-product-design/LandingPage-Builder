@@ -45,7 +45,9 @@
    "asset": {
     "query": "할인 퍼센트 혜택 상자",
     "alt": "최대 60% 할인"
-   }
+   },
+   "background": "linear-gradient(180deg, #0B1A2E 0%, #163A63 100%)",
+   "backgroundTone": "dark"
   },
   {
    "preset": "usp",

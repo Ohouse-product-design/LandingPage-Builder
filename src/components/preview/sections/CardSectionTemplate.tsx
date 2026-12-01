@@ -27,6 +27,8 @@ export default function CardSectionTemplate({
 }) {
   const cardInstance = (section.slots["content"] ?? [])[0];
   const cardProps = getCardProps(cardInstance);
+  // 강조 배경(2026-12): 섹션 배경만 자유 색 허용, 카드·텍스트 토큰은 ODS 그대로
+  const customBg = section.props["background"] as string | undefined;
   const bgClass =
     bg === "white"
       ? "bg-white"
@@ -35,7 +37,7 @@ export default function CardSectionTemplate({
         : "bg-ods-surface-light";
 
   return (
-    <div className={cn(containerPad, bgClass)}>
+    <div className={cn(containerPad, !customBg && bgClass)} style={customBg ? { background: customBg } : undefined}>
       <div className={contentWidth(cardProps?.layout.type === "carousel" ? "carousel" : "content")}>
       <SectionTitleBlock section={section} />
       {cardProps ? (

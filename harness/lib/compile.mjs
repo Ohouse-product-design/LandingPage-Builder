@@ -202,7 +202,10 @@ export function compileSpec(spec) {
     if (p === "hero") {
       const asset = resolveAsset(s.asset, { role: "media", alt: s.title, used, log: assetLog, where: `${id}.background`, tint: TINT_NAMES.includes(s.palette) ? s.palette : pageTint });
       const heroTitle = autoBreak(`${where[id]}.title`, s.title || "", { ...SLOT_METRICS.heroTitle[titleLayout], maxLines: SLOT_METRICS.heroTitle.maxLines }, { preferTwoLinesFrom: 12 });
-      out.push({ ...base, props: { ...TL, eyebrow: s.eyebrow || "", title: heroTitle, subtitle: s.subtitle || "", primaryCtaLabel: s.cta || ctaLabel, secondaryCtaLabel: s.secondaryCta || "" }, assets: asset ? [{ slotName: "background", asset }] : [] });
+      // 강조 배경: 히어로 섹션 배경은 ODS 팔레트 제한 없이 자유(색/그라데이션). 컴포넌트는 그대로. 어두우면 텍스트만 흰 계열
+      const bgProps = s.background ? { background: s.background, ...(s.backgroundTone ? { backgroundTone: s.backgroundTone } : {}) } : {};
+      if (s.background) notes.push(`${id}: 강조 배경 적용 (${s.background}) — 컴포넌트 토큰은 ODS 유지`);
+      out.push({ ...base, props: { ...TL, ...bgProps, eyebrow: s.eyebrow || "", title: heroTitle, subtitle: s.subtitle || "", primaryCtaLabel: s.cta || ctaLabel, secondaryCtaLabel: s.secondaryCta || "" }, assets: asset ? [{ slotName: "background", asset }] : [] });
       continue;
     }
     if (p === "mockup") {
@@ -324,7 +327,7 @@ export function compileSpec(spec) {
     if (cardMetric) items.forEach((it, i) => { const t = it.title; if (!t) return; const r = breakLines(t, { maxWidthPx: cardMetric.mobile.w, fontPx: cardMetric.mobile.f, maxLines: cardMetric.maxLines }); if (r.overflow) breaks.push({ where: `${where[id]}.items[${i}].title`, from: t, overflow: true, maxLinePx: Math.round(r.maxLinePx), limitPx: cardMetric.mobile.w, maxLines: cardMetric.maxLines }); });
     // 리스트 타입 서브타이틀(1줄 ellipsis)도 모바일 폭 검사
     if (rule.usage === "pillcard") items.forEach((it, i) => { const t = it.body; if (!t) return; const m = SLOT_METRICS.pillBody; const r = breakLines(t, { maxWidthPx: m.mobile.w, fontPx: m.mobile.f, maxLines: 1 }); if (r.overflow) breaks.push({ where: `${where[id]}.items[${i}].body`, from: t, overflow: true, maxLinePx: Math.round(r.maxLinePx), limitPx: m.mobile.w, maxLines: 1 }); });
-    out.push({ ...base, props: { ...TL, sectionTitle: autoBreak(`${where[id]}.title`, s.title || "", SLOT_METRICS.sectionTitle, { preferTwoLinesFrom: 12 }), sectionSubtitle: s.subtitle || "" }, slots: { content: [card] } });
+    out.push({ ...base, props: { ...TL, ...(s.background ? { background: s.background } : {}), sectionTitle: autoBreak(`${where[id]}.title`, s.title || "", SLOT_METRICS.sectionTitle, { preferTwoLinesFrom: 12 }), sectionSubtitle: s.subtitle || "" }, slots: { content: [card] } });
   }
 
   for (const a of assetLog) a.where = a.where.replace(/^sec-[a-z-]+-\d+/, (m) => where[m] || m);

@@ -23,7 +23,7 @@ Claude 가 기획서를 해석해 작성하는 **유일한 산출물**. HTML·CS
 
 | preset | 필드 | items 필드 | 개수 |
 |---|---|---|---|
-| `hero` | `eyebrow≤20` `title≤48/3줄` `subtitle≤48/2줄` `cta≤20` `asset` | – | 1 (필수) |
+| `hero` | `eyebrow≤20` `title≤48/3줄` `subtitle≤48/2줄` `cta≤20` `asset` `background`(선택, CSS 색/그라데이션 — 강조 배경은 ODS 팔레트 제한 없음) `backgroundTone: light\|dark`(그라데이션일 때 명시) | – | 1 (필수) |
 | `usp` | `subtitle≤18` `title≤22/2줄` `layout: grid\|carousel` — 카드는 항상 `leading-asset`(에셋 40, 풀배경 카드 없음) | `tag≤12` `title≤20` `body≤40` `asset` | 2–6 (4) |
 | `table` | `subtitle` `title` | `title≤24` `rows[4–6]≤32` `theme: grey\|blue\|green` — 행 텍스트가 좁으면(≈8자 이하) 모바일도 2열 나란히, 넓으면 1열 스택 (compile 자동) | 1–2 (2) |
 | `review` | `subtitle` `title` `layout: carousel\|grid` | `rating 1–5` `title≤40/2줄` `body≤180` `meta[]` `author` | 3–8 (4) |
@@ -52,6 +52,7 @@ Claude 가 기획서를 해석해 작성하는 **유일한 산출물**. HTML·CS
 "asset": "이사 트럭"                                          // query 축약형
 "icon":  { "query": "자물쇠 보안" }                            // pillcard·stepcard 아이콘 → ODS 숏컷(Small SVG) 우선 검색
 "screen": { "query": "이사 매칭 업체 목록" } 또는 { "id": "life-service/moving/matching-partner-list" }   // mockup 섹션 — `lp screens "키워드"` 로 검색
+"background": "#0B1A2E" 또는 "linear-gradient(180deg,#E9F6FF,#FFFFFF)"   // 히어로·콘텐츠 섹션의 **배경만** 자유 색. 버튼·카드·텍스트·에셋은 ODS 토큰 유지. 어두운 hex 면 텍스트 자동 흰색, 그라데이션은 backgroundTone 으로 지정
 "palette": "blue" | "red" | "orange" | "green" | "mono"   // 섹션 아이콘 팔레트 틴트 (생략 시 페이지 assetPalette 계열 → 기본 blue)
 "tone":  "cases"                                             // usp 섹션(리스트 타입) 배경 베리언츠(mint·pink·yellow·sky) — 명시했을 때만. 기본은 회색 일괄
 ```

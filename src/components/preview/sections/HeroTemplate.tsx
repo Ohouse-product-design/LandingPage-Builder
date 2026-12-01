@@ -22,6 +22,25 @@ const HERO_BG_STYLE: CSSProperties = {
   backgroundImage:
     "linear-gradient(180deg, rgb(196, 232, 250) 0%, rgba(247, 249, 250, 0) 40%), linear-gradient(90deg, rgb(245, 245, 245) 0%, rgb(245, 245, 245) 100%)",
 };
+
+/**
+ * 강조 배경 (2026-12): 히어로처럼 강조가 필요한 영역의 **섹션 배경**은 ODS 팔레트 제한 없이 자유 색/그라데이션 허용.
+ * 컴포넌트(버튼·카드·텍스트 토큰·에셋)는 그대로 ODS 위계를 따른다. 배경이 어두우면(tone=dark) 텍스트만 흰 계열로 바꾼다.
+ *   props.background     : CSS color 또는 gradient 문자열
+ *   props.backgroundTone : "light" | "dark" (생략 시 hex 색이면 명도로 자동, 그라데이션이면 light)
+ */
+export function heroBackgroundStyle(bg?: string): CSSProperties {
+  return bg ? { background: bg } : HERO_BG_STYLE;
+}
+export function toneOfBackground(bg?: string, explicit?: string): "light" | "dark" {
+  if (explicit === "dark" || explicit === "light") return explicit;
+  const m = bg?.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return "light";
+  const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum < 0.5 ? "dark" : "light";
+}
 const BALANCE: CSSProperties = { textWrap: "balance" } as CSSProperties;
 
 export default function HeroTemplate({
@@ -106,6 +125,10 @@ export default function HeroTemplate({
     </div>
   );
 
+  const customBg = section.props["background"] as string | undefined;
+  const tone = toneOfBackground(customBg, section.props["backgroundTone"] as string | undefined);
+  const dark = tone === "dark";
+  const bgStyle = heroBackgroundStyle(customBg);
   const textBlock = (
     <div
       className={cn(
@@ -114,7 +137,7 @@ export default function HeroTemplate({
       )}
     >
       {eyebrow ? (
-        <p className="w-full text-[14px] font-normal leading-[18px] text-ods-text-primary opacity-60">
+        <p className={cn("w-full text-[14px] font-normal leading-[18px] opacity-60", dark ? "text-white" : "text-ods-text-primary")}>
           {eyebrow}
         </p>
       ) : null}
@@ -128,7 +151,7 @@ export default function HeroTemplate({
         {title}
       </div>
       {subtitle ? (
-        <p className="w-full text-[15px] font-medium leading-6 text-ods-text-secondary">
+        <p className={cn("w-full text-[15px] font-medium leading-6", dark ? "text-white/80" : "text-ods-text-secondary")}>
           {subtitle}
         </p>
       ) : null}
@@ -137,7 +160,7 @@ export default function HeroTemplate({
 
   if (split) {
     return (
-      <div className="flex w-full flex-col items-center pb-2.5 pt-[30px] text-ods-text-primary" style={HERO_BG_STYLE}>
+      <div className={cn("flex w-full flex-col items-center pb-2.5 pt-[30px]", dark ? "text-white" : "text-ods-text-primary")} style={bgStyle} data-tone={tone}>
         <div
           className={cn(
             "flex w-full px-5",
@@ -150,7 +173,7 @@ export default function HeroTemplate({
           </div>
           <div className={cn("flex shrink-0", isMobile ? "w-full justify-center" : "justify-end")}>{visual}</div>
         </div>
-        <div className="flex size-6 shrink-0 animate-bounce items-center justify-center text-ods-text-primary motion-reduce:animate-none" aria-hidden>
+        <div className={cn("flex size-6 shrink-0 animate-bounce items-center justify-center motion-reduce:animate-none", dark ? "text-white" : "text-ods-text-primary")} aria-hidden>
           <IconChevronDown size={20} />
         </div>
       </div>
@@ -159,8 +182,9 @@ export default function HeroTemplate({
 
   return (
     <div
-      className="flex w-full flex-col items-center pb-2.5 pt-[30px] text-ods-text-primary"
-      style={HERO_BG_STYLE}
+      className={cn("flex w-full flex-col items-center pb-2.5 pt-[30px]", dark ? "text-white" : "text-ods-text-primary")}
+      style={bgStyle}
+      data-tone={tone}
     >
       <div
         className={cn(
@@ -175,7 +199,7 @@ export default function HeroTemplate({
         </div>
 
         <div
-          className="flex size-6 shrink-0 animate-bounce items-center justify-center text-ods-text-primary motion-reduce:animate-none"
+          className={cn("flex size-6 shrink-0 animate-bounce items-center justify-center motion-reduce:animate-none", dark ? "text-white" : "text-ods-text-primary")}
           aria-hidden
         >
           <IconChevronDown size={20} />

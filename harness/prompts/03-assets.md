@@ -21,6 +21,9 @@
 ## 목업 섹션 화면 — 스크린 디렉토리에서만
 `mockup` 섹션의 폰 화면은 **Loom 플러그인(bucketplace-loom)이 동기화한 정본 화면**에서 가져온다 — `loom` MCP `list_screens`/`get_screen` 으로 id 를 찾고 `workbench_sketch_new` → `workbench_compile_check({shot:true, query:{env:"ios27-iphone-17"}})` 로 찍은 PNG 를 `screen.file` 로(생략 시 `~/Loom` 의 `.loom/shots` 를 자동 탐색). 하네스는 PNG 를 402:874 비율로 상단 크롭해 임베드. Loom 이 없으면 스크린 디렉토리 인덱스(`lp screens "키워드"`)·캐시·다운로드 순으로 시도하고, 그래도 없으면 '화면 미정' placeholder + warn — 다른 화면·임의 이미지로 대체하지 않는다.
 
+## 컬러·폰트 위계 (2026-12)
+폰트·텍스트 컬러·버튼·카드·아이콘은 **ODS 토큰 위계**를 그대로 쓴다(컴포넌트가 강제, 스펙에서 바꿀 수 없음). 예외는 **강조 영역의 섹션 배경**: 히어로나 강조가 필요한 콘텐츠 섹션은 `background` 로 임의 색·그라데이션을 줄 수 있다(ODS 팔레트 제한 없음). 배경이 어두우면 히어로 텍스트만 흰 계열로 전환되고 CTA 버튼은 ODS primary 그대로.
+
 ## 팔레트 틴트 — 같은 섹션은 한 색 계열 (렌더 시 자동)
 섹션 `palette: blue | red | orange | green | mono` (생략 시 페이지 `assetPalette` 계열, 기본 blue). 임베드 단계에서 섹션 안 모든 아이콘·에셋의 채도 있는 색 hue 를 팔레트 hue 로 바꾸고 명도·채도는 유지(음영 보존), mono 는 채도 0. 평면 아이콘의 중간 톤 회색도 팔레트 색으로 입히고, 흰·검(하이라이트·외곽)은 그대로. 검색도 같은 계열 ODS 컬러(GenuineBlue·CoralRed·MangoOrange·JadeGreen·DavyGray)를 우선.
 
