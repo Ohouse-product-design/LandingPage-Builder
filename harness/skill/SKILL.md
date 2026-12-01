@@ -65,7 +65,7 @@ node harness/bin/lp.mjs doctor # 매 세션: 아래 표의 상태를 한 번에 
 
 ## 3. brief → 섹션 구성
 
-`references/01-brief-and-compose.md` 대로 brief 를 뽑고 섹션을 구성한다. 사실·숫자·조건은 원문에서만, 없으면 `assumptions`.
+`references/01-brief-and-compose.md` 대로 brief 를 뽑고 섹션을 구성한다. 패턴 판단이 애매하면 `references/04-ui-patterns.md`(Mobbin 레퍼런스 카탈로그 → 프리셋 매핑)를 참고하고, `Mobbin` MCP 가 있으면 `search_sections` 로 사례를 보충한다. 사실·숫자·조건은 원문에서만, 없으면 `assumptions`.
 `titleLayout: "center" | "split"` 은 페이지당 하나 — 원문이 중앙 정렬 히어로면 center, 설명 많은 신청형이면 split.
 
 **[2] = 섹션별 순차 확인일 때**
