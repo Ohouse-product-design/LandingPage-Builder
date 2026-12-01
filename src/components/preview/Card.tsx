@@ -87,7 +87,9 @@ function resolveLayoutWithFallback(
   if (usage === "imgcard" && (layout.settings as { dense?: boolean }).dense) return layout;
 
   const preset = CARD_USAGE_PRESETS[usage];
-  const cols = usage === "listcard" ? (viewport === "mobile" ? 1 : 2) : 2;
+  // 컴파일러가 뷰포트별 열 수를 지정했으면 그 값으로 폭을 재고(모바일 1열이면 폴백 불필요), 없으면 기존 가정(2열)
+  const specified = (layout.settings.columns as Partial<Record<Viewport, number>> | undefined)?.[viewport];
+  const cols = specified ?? (usage === "listcard" ? (viewport === "mobile" ? 1 : 2) : 2);
   const usable = APPROX_USABLE_WIDTH_PX[viewport];
   const perCardWidth = (usable - GRID_FIXED_GAP_PX * (cols - 1)) / cols;
 

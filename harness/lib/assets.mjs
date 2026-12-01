@@ -45,11 +45,14 @@ const OFF_PALETTE = /(Purple|CoralRed|MangoOrange|Violet|DarkBlue|JadeGreen|Davy
 /** 같은 오브젝트(색·뷰 바리에이션 무시) 식별 키 — 한 페이지 중복 방지용 */
 export const objectKey = (id) => id.replace(/^Asset/, "").replace(/(O2O|Large|Small|KeyVisual|View\d+|GenuineBlue|DarkBlue|Purple|CoralRed|MangoOrange|Violet|JadeGreen|DavyGray|Gray|Isometric)/g, "");
 const LOGO_RE = /(Symbol|Horizontal|Vertical|Wordmark|Badge|Logo|Bank|Pay|Card)(White|Black|Yellow|Green|Gray)?$/;
+const GENERIC_TOKENS = new Set(["3d","2d","이미지","image","아이콘","icon","에셋","asset","일러스트","illustration","그림","사진","photo"]);
 const tokenize = (q) =>
   String(q)
     .toLowerCase()
     .split(/[\s,·/]+/)
     .map((t) => t.trim())
+    // 의미 없는 일반어는 점수에 넣지 않는다 (예: "소파 3D" 가 '3D' 태그만으로 엉뚱한 에셋에 붙는 것 방지)
+    .filter((t) => !GENERIC_TOKENS.has(t))
     .filter((t) => t.length >= 1);
 
 /**
