@@ -47,6 +47,8 @@ gaps           : 원문에 없는 것 → assumptions 로 기록
 
 ## 2. 섹션 구성 — 의도 → 프리셋 매핑
 
+패턴 레퍼런스가 필요하면 `04-ui-patterns.md`(Mobbin 뱅킹·서비스·블로그 섹션 카탈로그, 패턴 → 프리셋 매핑, 확장 후보)를 본다. 세션에 `Mobbin` MCP 가 있으면 `search_sections` 로 같은 패턴의 최신 사례를 2–3개 더 찾아 리뷰 셸 `assumptions` 에 "참고: <site> <mobbin_url>" 로 남길 수 있다(선택).
+
 | 기획 의도 신호 | preset | 비고 |
 |---|---|---|
 | 첫 화면 메시지, 서비스 한 줄 정의 | `hero` | 항상 1개, 맨 위 |
