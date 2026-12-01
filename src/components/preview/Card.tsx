@@ -283,7 +283,7 @@ function CarouselLayout({
   return (
     <div className={cn("relative px-0", manual ? "lp-row overflow-x-auto" : "overflow-hidden")} style={manual ? { scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" } : undefined}>
       <div
-        className={cn("flex px-0", manual ? "w-max min-w-full" : "w-max")}
+        className={cn("flex items-stretch px-0", manual ? "w-max min-w-full" : "w-max")}
         style={{
           gap: `${CAROUSEL_FIXED_GAP_PX}px`,
           animation: settings.autoScroll
@@ -295,7 +295,8 @@ function CarouselLayout({
         {renderedCells.map((cell, i) => (
           <div
             key={`${cell.id}-${i}`}
-            className="p-0"
+            // 캐로셀 규칙(2026-12): 반복 카드는 너비·높이 동일 — 너비는 cardWidth 고정, 높이는 트랙(align-items: stretch)에 맞춰 가장 긴 카드 높이로 통일
+            className="flex p-0 [&>*]:h-full [&>*]:w-full"
             style={{ width: `${cardWidth}px`, flexShrink: 0, ...(manual ? { scrollSnapAlign: "start" } : null) }}
           >
             <CellRenderer
@@ -659,7 +660,7 @@ function CardReviewCell({ cell }: { cell: CardCell; onRequestSlotEdit?: () => vo
   const metaHead = meta && meta.length > 1 ? meta.slice(0, -1) : meta ?? [];
   const metaTail = meta && meta.length > 1 ? meta[meta.length - 1] : null;
   return (
-    <div className="flex w-full flex-col gap-3 rounded-ods-12 bg-white p-4">
+    <div className="flex h-full w-full flex-col gap-3 rounded-ods-12 bg-white p-4">
       {rating && (
         <div
           className="flex gap-0.5"
@@ -826,7 +827,7 @@ function ListCell({
     [title, cta?.label].filter(Boolean).join(" — ") || "서비스 카드";
 
   return (
-    <div className="flex min-h-[96px] w-full min-w-0 flex-row items-center gap-4 overflow-hidden rounded-ods-8 bg-white px-4 text-left shadow-none transition-shadow hover:shadow-sm">
+    <div className="flex h-full min-h-[96px] w-full min-w-0 flex-row items-center gap-4 overflow-hidden rounded-ods-8 bg-white px-4 text-left shadow-none transition-shadow hover:shadow-sm">
       <LeadingIcon asset={iconAsset} onRequestSlotEdit={onRequestSlotEdit} />
       <a
         href={cta?.url ?? "#"}

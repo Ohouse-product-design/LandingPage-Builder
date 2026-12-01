@@ -84,6 +84,7 @@ open harness/out/moving-1person/preview.html
 - 같은 섹션 아이콘 팔레트 틴트(blue/red/orange/green/mono): 임베드 시 hue 치환(명도·채도 보존), 평면 아이콘 중간 회색도 착색. 섹션 `palette` > 페이지 `assetPalette` > blue
 - 리스트 타입 아이콘 28 + 좌우 패딩 4 (박스 없음)
 - 짧은 텍스트 usp(제목 ≤127px@20px, 설명 ≤2줄) 3개↑ → 밀도 카드 그리드(모바일 2열, 데스크톱 160 고정 4열, 카드 높이 132)
+- 캐로셀(자동·가로 한 줄 모두)의 반복 카드는 **너비·높이 동일**: 너비 cardWidth 고정, 높이는 트랙 stretch 로 가장 긴 카드에 맞춤(모든 셀 루트 `h-full`)
 - 2×n 그리드 홀수 개 → 가로 한 줄(`ROW`, carousel autoScroll:false): 들어가면 그대로(`safe center`), 넘치면 가로 스크롤 스냅. CarouselLayout 수동 모드 스크롤 버그(outer overflow-hidden) 수정
 - 같은 섹션은 한 에셋 스타일만(flat 숏컷 / 3d / photo): 슬롯 역할이 스타일을 정하고(≤24 flat, >24 3d, '실사' 요청 시 photo) 검색은 그 스타일만 후보, 다른 스타일 id 지정은 비움+warn, 혼용은 validate error
 - 섹션 배경(회색 등)은 full width, 콘텐츠만 폭 제한 — 컴포넌트 `contentWidth()` 래퍼(캐로셀 아닌 섹션 720 / 캐로셀 1256). CSS 로 section>div 폭을 제한하지 않는다
