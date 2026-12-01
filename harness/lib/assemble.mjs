@@ -38,12 +38,18 @@ async function loadRenderer() {
   return import(bundle + `?t=${Date.now()}`);
 }
 
-/** 목업 화면 이미지 → 뷰포트 비율로 상단 기준 크롭. mobile: 375:840(web-375 @2x → 750px 폭) / desktop: 1024:832(16:13, 1024px 폭) */
+/**
+ * 목업 화면 이미지 → 프레임 규격(MockupTemplate.MOCKUP_FRAME)대로 상단 기준 크롭.
+ *   mobile: 375:840 비율, 컨테이너가 폰 높이의 56% 만 보이므로 56% + 여유 12% = 상단 68% 만 임베드 (750px 폭 webp)
+ *   desktop: 1024:832 비율, 보이는 60% + 12% = 상단 72% (1024px 폭)
+ * 보이지 않는 하단을 잘라내 산출물 용량을 줄이고, 캡처가 비율보다 길어도(스크롤 캡처) 프레임 상단에 맞춘다
+ */
+const MOCKUP_CROP = { mobile: 0.56 + 0.12, desktop: 0.6 + 0.12 };
 async function screenToDataUri(file, vp = "mobile") {
   const sharp = (await import("sharp")).default;
   const { w, h, scale } = MOCKUP_VIEWPORT[vp] || MOCKUP_VIEWPORT.mobile;
   const img = sharp(file); const meta = await img.metadata();
-  const targetH = Math.round(meta.width * (h / w));
+  const targetH = Math.min(meta.height, Math.round(meta.width * (h / w) * (MOCKUP_CROP[vp] || 1)));
   const cropped = targetH < meta.height ? img.extract({ left: 0, top: 0, width: meta.width, height: targetH }) : img;
   const buf = await cropped.resize({ width: w * scale, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
   return `data:image/webp;base64,${buf.toString("base64")}`;
